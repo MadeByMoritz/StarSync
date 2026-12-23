@@ -6,12 +6,19 @@
 
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
+use std::os::fd::OwnedFd;
+use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
-use rustls::{ClientConfig, ClientConnection, DigitallySignedStruct, SignatureScheme};
+use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
+use rustls::{
+    ClientConfig, ClientConnection, Connection, DigitallySignedStruct, DistinguishedName,
+    ServerConfig, ServerConnection, SignatureScheme,
+};
 
 use crate::identity::{fingerprint, Identity};
 use crate::proto::Frame;
@@ -64,6 +71,58 @@ impl ServerCertVerifier for Anyone {
     }
 }
 
+/// For the side that is waited on: asks for a certificate and lets every
+/// one pass the handshake, like [`Anyone`] does for the other side.
+#[derive(Debug)]
+struct AnyClient(Arc<CryptoProvider>);
+
+impl ClientCertVerifier for AnyClient {
+    fn root_hint_subjects(&self) -> &[DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _now: UnixTime,
+    ) -> Result<ClientCertVerified, rustls::Error> {
+        Ok(ClientCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
+}
+
 fn tls(e: rustls::Error) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, e)
 }
@@ -72,11 +131,76 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What carries the connection: a port of the debugging bridge (USB), or
+/// a socket that was handed over ready, as Bluetooth sockets are.
+pub enum Sock {
+    Tcp(TcpStream),
+    Handed(UnixStream),
+}
+
+impl From<TcpStream> for Sock {
+    fn from(s: TcpStream) -> Self {
+        Sock::Tcp(s)
+    }
+}
+
+impl From<OwnedFd> for Sock {
+    /// Any connected stream socket; it is only read, written and closed.
+    fn from(fd: OwnedFd) -> Self {
+        Sock::Handed(UnixStream::from(fd))
+    }
+}
+
+impl Sock {
+    fn try_clone(&self) -> io::Result<Self> {
+        Ok(match self {
+            Sock::Tcp(s) => Sock::Tcp(s.try_clone()?),
+            Sock::Handed(s) => Sock::Handed(s.try_clone()?),
+        })
+    }
+
+    fn shutdown(&self) {
+        let _ = match self {
+            Sock::Tcp(s) => s.shutdown(Shutdown::Both),
+            Sock::Handed(s) => s.shutdown(Shutdown::Both),
+        };
+    }
+
+    pub fn set_read_timeout(&self, limit: Option<Duration>) -> io::Result<()> {
+        match self {
+            Sock::Tcp(s) => s.set_read_timeout(limit),
+            Sock::Handed(s) => s.set_read_timeout(limit),
+        }
+    }
+}
+
+impl Read for Sock {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            Sock::Tcp(s) => s.read(buf),
+            Sock::Handed(s) => s.read(buf),
+        }
+    }
+}
+
+impl Write for Sock {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Sock::Tcp(s) => s.write(buf),
+            Sock::Handed(s) => s.write(buf),
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 /// The sending half; any thread may use it.
 pub struct Link {
-    conn: Mutex<ClientConnection>,
+    conn: Mutex<Connection>,
     /// Held while bytes are made and written, so records keep their order.
-    out: Mutex<TcpStream>,
+    out: Mutex<Sock>,
     /// Fingerprint of the certificate the phone showed.
     pub peer: String,
 }
@@ -84,12 +208,17 @@ pub struct Link {
 /// The receiving half; it belongs to one thread.
 pub struct Incoming {
     link: Arc<Link>,
-    sock: TcpStream,
+    sock: Sock,
     buffer: Vec<u8>,
 }
 
 /// Does the handshake over `sock` and hands out both halves.
-pub fn connect(identity: &Identity, mut sock: TcpStream) -> io::Result<(Arc<Link>, Incoming)> {
+///
+/// The handshake has a time limit: a peer that accepts the connection and
+/// then says nothing must not hold a thread forever.
+pub fn connect(identity: &Identity, sock: impl Into<Sock>) -> io::Result<(Arc<Link>, Incoming)> {
+    let mut sock = sock.into();
+    sock.set_read_timeout(Some(Duration::from_secs(8)))?;
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let config = ClientConfig::builder_with_provider(provider.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])
@@ -106,6 +235,33 @@ pub fn connect(identity: &Identity, mut sock: TcpStream) -> io::Result<(Arc<Link
     while conn.is_handshaking() {
         conn.complete_io(&mut sock)?;
     }
+    halves(conn.into(), sock)
+}
+
+/// The side that is waited on, as the app on the phone is: does the
+/// handshake over `sock` and hands out both halves. On the computer this
+/// stands in for a phone in tests.
+pub fn accept(identity: &Identity, sock: impl Into<Sock>) -> io::Result<(Arc<Link>, Incoming)> {
+    let mut sock = sock.into();
+    sock.set_read_timeout(Some(Duration::from_secs(8)))?;
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = ServerConfig::builder_with_provider(provider.clone())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(tls)?
+        .with_client_cert_verifier(Arc::new(AnyClient(provider)))
+        .with_single_cert(
+            vec![CertificateDer::from(identity.certificate.clone())],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(identity.key.clone())),
+        )
+        .map_err(tls)?;
+    let mut conn = ServerConnection::new(Arc::new(config)).map_err(tls)?;
+    while conn.is_handshaking() {
+        conn.complete_io(&mut sock)?;
+    }
+    halves(conn.into(), sock)
+}
+
+fn halves(conn: Connection, sock: Sock) -> io::Result<(Arc<Link>, Incoming)> {
     let peer = conn
         .peer_certificates()
         .and_then(|c| c.first())
@@ -113,9 +269,10 @@ pub fn connect(identity: &Identity, mut sock: TcpStream) -> io::Result<(Arc<Link
         .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
-                "the phone showed no certificate",
+                "the other side showed no certificate",
             )
         })?;
+    sock.set_read_timeout(None)?;
     let link = Arc::new(Link {
         conn: Mutex::new(conn),
         out: Mutex::new(sock.try_clone()?),
@@ -134,7 +291,7 @@ pub fn connect(identity: &Identity, mut sock: TcpStream) -> io::Result<(Arc<Link
 impl Link {
     /// Writes what TLS has ready. The lock on the socket is taken first and
     /// kept while writing; the one on TLS only while the bytes are made.
-    fn flush(&self, out: &mut TcpStream) -> io::Result<()> {
+    fn flush(&self, out: &mut Sock) -> io::Result<()> {
         let mut bytes = Vec::new();
         {
             let mut conn = lock(&self.conn);
@@ -157,7 +314,7 @@ impl Link {
         let mut out = lock(&self.out);
         lock(&self.conn).send_close_notify();
         let _ = self.flush(&mut out);
-        let _ = out.shutdown(Shutdown::Both);
+        out.shutdown();
     }
 }
 
@@ -206,61 +363,8 @@ impl Incoming {
 mod tests {
     use super::*;
     use crate::proto::Message;
-    use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
-    use rustls::{DistinguishedName, ServerConfig, ServerConnection, StreamOwned};
     use std::net::TcpListener;
     use std::thread;
-
-    /// Like the phone: asks for a certificate and lets every one pass.
-    #[derive(Debug)]
-    struct AnyClient(Arc<CryptoProvider>);
-
-    impl ClientCertVerifier for AnyClient {
-        fn root_hint_subjects(&self) -> &[DistinguishedName] {
-            &[]
-        }
-
-        fn verify_client_cert(
-            &self,
-            _end_entity: &CertificateDer<'_>,
-            _intermediates: &[CertificateDer<'_>],
-            _now: UnixTime,
-        ) -> Result<ClientCertVerified, rustls::Error> {
-            Ok(ClientCertVerified::assertion())
-        }
-
-        fn verify_tls12_signature(
-            &self,
-            m: &[u8],
-            c: &CertificateDer<'_>,
-            d: &DigitallySignedStruct,
-        ) -> Result<HandshakeSignatureValid, rustls::Error> {
-            rustls::crypto::verify_tls12_signature(
-                m,
-                c,
-                d,
-                &self.0.signature_verification_algorithms,
-            )
-        }
-
-        fn verify_tls13_signature(
-            &self,
-            m: &[u8],
-            c: &CertificateDer<'_>,
-            d: &DigitallySignedStruct,
-        ) -> Result<HandshakeSignatureValid, rustls::Error> {
-            rustls::crypto::verify_tls13_signature(
-                m,
-                c,
-                d,
-                &self.0.signature_verification_algorithms,
-            )
-        }
-
-        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-            self.0.signature_verification_algorithms.supported_schemes()
-        }
-    }
 
     fn identity(name: &str) -> Identity {
         let dir = std::env::temp_dir().join(format!("starsync-link-{name}-{}", std::process::id()));
@@ -274,42 +378,25 @@ mod tests {
     /// capitals and sends one large file piece of its own accord.
     fn phone(listener: TcpListener, me: Identity) -> thread::JoinHandle<String> {
         thread::spawn(move || {
-            let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
-            let config = ServerConfig::builder_with_provider(provider.clone())
-                .with_protocol_versions(&[&rustls::version::TLS13])
-                .unwrap()
-                .with_client_cert_verifier(Arc::new(AnyClient(provider)))
-                .with_single_cert(
-                    vec![CertificateDer::from(me.certificate.clone())],
-                    PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(me.key.clone())),
-                )
-                .unwrap();
             let (sock, _) = listener.accept().unwrap();
-            let mut tls = StreamOwned::new(ServerConnection::new(Arc::new(config)).unwrap(), sock);
-            Frame::Chunk {
+            let (link, mut incoming) = accept(&me, sock).unwrap();
+            link.send(&Frame::Chunk {
                 transfer: 9,
                 data: vec![7; 60_000],
-            }
-            .write(&mut tls)
+            })
             .unwrap();
             let mut seen = 0;
-            loop {
-                match Frame::read(&mut tls) {
-                    Ok(Frame::Message(Message::Clipboard { text })) => {
-                        seen += 1;
-                        Frame::Message(Message::Clipboard {
-                            text: text.to_uppercase(),
-                        })
-                        .write(&mut tls)
-                        .unwrap();
-                    }
-                    Ok(_) => {}
-                    Err(_) => break,
+            while let Ok(frame) = incoming.frame() {
+                if let Frame::Message(Message::Clipboard { text }) = frame {
+                    seen += 1;
+                    link.send(&Frame::Message(Message::Clipboard {
+                        text: text.to_uppercase(),
+                    }))
+                    .unwrap();
                 }
             }
             assert_eq!(seen, 40);
-            let peer = tls.conn.peer_certificates().unwrap()[0].as_ref().to_vec();
-            fingerprint(&peer)
+            link.peer.clone()
         })
     }
 

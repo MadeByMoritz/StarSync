@@ -1,8 +1,8 @@
 # StarSync
 
-StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel, alles läuft zwischen den beiden Geräten.
+StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 0.1.0**, die erste lauffähige. Was unten als geprüft steht, lief im Android-Emulator (Android 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert.
+Stand: **Version 0.2.0**. Was als geprüft gilt, lief im Android-Emulator (Android 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
 
 ## Was es kann
 
@@ -15,12 +15,15 @@ Stand: **Version 0.1.0**, die erste lauffähige. Was unten als geprüft steht, l
 | **Akkustand** | steht im Fenster und in `starsyncctl status`. |
 | **Bildschirm zeigen** | Der Bildschirm des Telefons in einem Fenster, mit Ton. Maus, Mausrad und Tastatur bedienen das Telefon; das Display des Telefons kann dabei aus bleiben. Dafür muss auf dem Telefon nichts installiert sein. |
 
-Noch nicht enthalten: die Verbindung über **Bluetooth** (als Nächstes geplant), SMS, Anrufe, Mediensteuerung, Telefon als Touchpad. Was es nicht gibt, steht auch nicht in der Oberfläche.
+Über **Bluetooth** geht alles außer „Bildschirm zeigen“; das braucht das Kabel. Hängt das Telefon am Kabel, wird das Kabel benutzt.
+
+Noch nicht enthalten: SMS, Anrufe, Mediensteuerung, Telefon als Touchpad. Was es nicht gibt, steht auch nicht in der Oberfläche.
 
 ## Voraussetzungen
 
 - PinkStarOS oder ein anderes Debian 13 mit Orbit; das Paket bringt `adb`, `ffmpeg` und `pw-play` als Abhängigkeiten mit.
 - Android 10 oder neuer. In den Entwickleroptionen des Telefons muss **USB-Debugging** eingeschaltet sein; beim ersten Anschließen fragt das Telefon, ob es dem Rechner traut. Ton beim Übertragen des Bildschirms gibt es ab Android 11.
+- Für Bluetooth: Telefon und Rechner in den Bluetooth-Einstellungen koppeln und in der App „Bluetooth erlauben“. USB-Debugging ist dafür nicht nötig, die App muss aber auf dem Telefon sein (einmal per Kabel installieren oder die APK aus dem Release aufspielen).
 
 ## Benutzen
 
@@ -51,16 +54,28 @@ starsyncctl ring -
 
 Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Teil auf dem Telefon in Java geschrieben; alles auf dem Rechner ist Rust. Die App wird ohne Gradle allein mit den Werkzeugen des Android-SDK gebaut (`android/build.sh`).
 
+- Über Bluetooth bietet die App einen seriellen Dienst (RFCOMM) an; der Rechner lässt sich von BlueZ damit verbinden. Darüber läuft dasselbe wie über das Kabel.
 - Über USB läuft die Verbindung durch die Debugging-Brücke von Android (`adb`) zu einem lokalen Socket der App. Darin liegt TLS 1.3, bei dem beide Seiten ein selbst erzeugtes Zertifikat zeigen. Vertraut wird dem Fingerabdruck des Zertifikats, nachdem beide Nutzer die sechs Ziffern verglichen haben; der Schlüssel des Telefons liegt im Schlüsselspeicher von Android. Einzelheiten: [docs/PROTOKOLL.md](docs/PROTOKOLL.md).
 - Für die Bildschirmübertragung startet der Rechner auf dem Telefon ein Programm als Benutzer der Debugging-Brücke. Es kopiert das Bild des Displays in einen H.264-Encoder, nimmt den Ton auf und speist Eingaben ein. Am Rechner dekodiert `ffmpeg`, der Ton geht an `pw-play`.
 
 ## Sicherheit
 
-- Der Dienst lauscht auf keinem Netzwerkanschluss. Die Verbindung gibt es nur, solange das Telefon am Kabel hängt und USB-Debugging für diesen Rechner zugelassen ist.
+- Der Dienst lauscht auf keinem Netzwerkanschluss. Die Verbindung gibt es über das Kabel, solange USB-Debugging für diesen Rechner zugelassen ist, oder über Bluetooth zu einem Telefon, das mit dem Rechner gekoppelt ist. In beiden Fällen gilt darüber die eigene Kopplung von StarSync.
 - Ohne Kopplung nimmt keine Seite etwas von der anderen an außer der Kopplungsanfrage. Entkoppeln wirkt sofort und auf beiden Seiten.
 - Dateinamen vom Telefon bestimmen nie, wohin geschrieben wird; Unvollständiges und Dateien mit falscher Prüfsumme werden wieder entfernt. Links werden nur mit `http` oder `https` geöffnet.
 - Was ein Passwortmanager als geheim markiert, geht nicht zum Telefon.
-- Die App nimmt auf dem Telefon nur Verbindungen der Debugging-Brücke an, nicht von anderen Apps.
+- Die App nimmt auf dem Telefon nur Verbindungen der Debugging-Brücke an, nicht von anderen Apps, und über Bluetooth nur von gekoppelten Geräten.
+
+## Was geprüft ist
+
+| | |
+|---|---|
+| USB: Kopplung, Benachrichtigungen, Zwischenablage, Dateien, Links, Klingeln, Akku | im Emulator mit Dienst und Fenster in einer Orbit-Sitzung, jeweils in beide Richtungen |
+| Bildschirm zeigen: Bild, Ton, Antippen, Wischen, Tippen, Einfügen, Drehen, Display aus | im Emulator |
+| Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
+| Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
+| Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |
+| Echtes Telefon, andere Android-Versionen als 15 | **nicht geprüft** |
 
 ## Bauen und prüfen
 

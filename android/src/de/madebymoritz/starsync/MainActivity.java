@@ -50,6 +50,15 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        SyncService service = SyncService.get();
+        if (request == 2 && service != null) {
+            service.listenOnBluetooth();
+        }
+        show();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         SyncService.listener = () -> runOnUiThread(this::show);
@@ -155,11 +164,23 @@ public final class MainActivity extends Activity {
         rights.addView(button(getString(listens ? R.string.rights_notifications_change : R.string.rights_notifications_grant), !listens, v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))));
 
+        if (service != null) {
+            boolean allowed = service.bluetoothAllowed();
+            rights.addView(text(getString(!allowed ? R.string.rights_bluetooth_off
+                    : service.bluetoothListening() ? R.string.rights_bluetooth_on : R.string.rights_bluetooth_radio), 14, DIM, false));
+            if (!allowed) {
+                rights.addView(button(getString(R.string.rights_bluetooth_grant), false, v ->
+                        requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 2)));
+            }
+        }
+
         if (service != null && !service.identity().all().isEmpty()) {
             LinearLayout known = card();
             known.addView(text(getString(R.string.known_title), 16, INK, true));
             for (final String[] c : service.identity().all()) {
-                known.addView(text(c[1], 15, INK, false));
+                // Two computers may carry the same name; the start of the
+                // fingerprint tells them apart.
+                known.addView(text(c[1] + " · " + c[0].substring(0, Math.min(8, c[0].length())), 15, INK, false));
                 known.addView(button(getString(R.string.known_forget), false, v -> {
                     Session now = service.session();
                     if (now != null && now.peerFingerprint.equals(c[0])) {

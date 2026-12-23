@@ -8,7 +8,7 @@
     <string name="status_waiting">Waiting for the computer</string>
     <string name="status_connected">Connected to %1$s</string>
     <string name="status_unpaired">%1$s is not paired yet</string>
-    <string name="hint_usb">Connect the phone by USB to a computer with PinkStarOS. USB debugging has to be on in the developer options, and the computer has to be allowed.</string>
+    <string name="hint_usb">Connect the phone by USB to a computer with PinkStarOS, or pair both by Bluetooth. For USB, debugging has to be on in the developer options, and the computer has to be allowed.</string>
     <string name="hint_connected">Notifications, clipboard and files now go back and forth between phone and computer.</string>
     <string name="send_clipboard">Send the clipboard to the computer</string>
     <string name="sent">Sent</string>
@@ -24,6 +24,10 @@
     <string name="rights_notifications_off">Notifications are not passed on. Android asks for this in its settings.</string>
     <string name="rights_notifications_grant">Allow notifications</string>
     <string name="rights_notifications_change">Change the permission</string>
+    <string name="rights_bluetooth_on">Bluetooth: paired computers can connect without a cable.</string>
+    <string name="rights_bluetooth_off">Bluetooth: not allowed. Android asks for the permission to connect to paired devices.</string>
+    <string name="rights_bluetooth_radio">Bluetooth is switched off; with a cable everything works as well.</string>
+    <string name="rights_bluetooth_grant">Allow Bluetooth</string>
     <string name="known_title">Paired computers</string>
     <string name="known_forget">Unpair</string>
     <string name="link_title">Link from the computer</string>

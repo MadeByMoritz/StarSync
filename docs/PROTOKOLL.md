@@ -1,10 +1,14 @@
 # Die Protokolle von StarSync
 
-Zwei getrennte Verbindungen, beide durch die Debugging-Brücke (`adb forward`) zu einem lokalen Socket auf dem Telefon.
+Zwei getrennte Verbindungen. Die erste läuft über das Kabel oder über Bluetooth, die zweite (Bildschirm) nur über das Kabel.
 
 ## 1. Die Verbindung zwischen Dienst und App (Version 1)
 
-Socket: `localabstract:starsync`. Die App nimmt nur Verbindungen an, deren Gegenseite als Benutzer der Debugging-Brücke (UID 2000) oder als root läuft.
+Über das Kabel: durch die Debugging-Brücke (`adb forward`) zum Socket `localabstract:starsync`. Die App nimmt dort nur Verbindungen an, deren Gegenseite als Benutzer der Debugging-Brücke (UID 2000) oder als root läuft.
+
+Über Bluetooth: Die App bietet den seriellen Dienst (RFCOMM) mit der Nummer `7df55810-8565-4013-8469-5e55af4760ba` an, nur für gekoppelte Geräte. Der Rechner meldet bei BlueZ ein Profil mit dieser Nummer an (`org.bluez.ProfileManager1`, Rolle `client`), ruft für jedes gekoppelte Gerät, das den Dienst nennt, `ConnectProfile` auf und bekommt den Socket über `Profile1.NewConnection`. Besteht zum selben Telefon schon eine Verbindung über das Kabel, wird die über Bluetooth wieder geschlossen.
+
+Was auf der Verbindung gesprochen wird, ist in beiden Fällen dasselbe.
 
 ### Verschlüsselung und Vertrauen
 

@@ -8,7 +8,7 @@
     <string name="status_waiting">Wartet auf den Rechner</string>
     <string name="status_connected">Verbunden mit %1$s</string>
     <string name="status_unpaired">%1$s ist noch nicht gekoppelt</string>
-    <string name="hint_usb">Das Telefon per USB an einen Rechner mit PinkStarOS anschließen. In den Entwickleroptionen muss USB-Debugging eingeschaltet und der Rechner zugelassen sein.</string>
+    <string name="hint_usb">Das Telefon per USB an einen Rechner mit PinkStarOS anschließen oder beide über Bluetooth koppeln. Für USB muss in den Entwickleroptionen USB-Debugging eingeschaltet und der Rechner zugelassen sein.</string>
     <string name="hint_connected">Benachrichtigungen, Zwischenablage und Dateien gehen jetzt zwischen Telefon und Rechner hin und her.</string>
     <string name="send_clipboard">Zwischenablage an den Rechner senden</string>
     <string name="sent">Gesendet</string>
@@ -24,6 +24,10 @@
     <string name="rights_notifications_off">Benachrichtigungen werden nicht weitergegeben. Android fragt dafür in seinen Einstellungen nach.</string>
     <string name="rights_notifications_grant">Benachrichtigungen freigeben</string>
     <string name="rights_notifications_change">Freigabe ändern</string>
+    <string name="rights_bluetooth_on">Bluetooth: Gekoppelte Rechner können sich ohne Kabel verbinden.</string>
+    <string name="rights_bluetooth_off">Bluetooth: nicht erlaubt. Android fragt nach der Berechtigung, sich mit gekoppelten Geräten zu verbinden.</string>
+    <string name="rights_bluetooth_radio">Bluetooth ist ausgeschaltet; mit Kabel geht alles genauso.</string>
+    <string name="rights_bluetooth_grant">Bluetooth erlauben</string>
     <string name="known_title">Gekoppelte Rechner</string>
     <string name="known_forget">Entkoppeln</string>
     <string name="link_title">Link vom Rechner</string>

@@ -17,6 +17,10 @@ pub const CHUNK_DATA: usize = 60 * 1024;
 /// Text of the clipboard beyond this is not sent.
 pub const CLIPBOARD_LIMIT: usize = 512 * 1024;
 
+/// The Bluetooth service of StarSync (RFCOMM); the app registers it, the
+/// computer looks for it on paired phones.
+pub const BLUETOOTH_UUID: &str = "7df55810-8565-4013-8469-5e55af4760ba";
+
 const MESSAGE: u8 = 0;
 const CHUNK: u8 = 1;
 

@@ -2,6 +2,7 @@
 //! The service of StarSync. It runs in the session of the user, finds the
 //! phones the debugging bridge lists and keeps the connection to each.
 
+mod bluetooth;
 mod clipboard;
 mod hub;
 mod notes;
@@ -81,6 +82,10 @@ fn main() {
             }
         });
     }
+    {
+        let hub = hub.clone();
+        thread::spawn(move || bluetooth::run(&hub));
+    }
     let mut pass = 0u32;
     loop {
         if hub.adb {
@@ -101,7 +106,10 @@ fn look(hub: &Arc<Hub>, pass: u32) {
     {
         let mut devices = lock(&hub.devices);
         let before = devices.len();
-        devices.retain(|serial, d| d.served || listed.iter().any(|l| &l.serial == serial));
+        // Phones on Bluetooth are looked after elsewhere.
+        devices.retain(|serial, d| {
+            d.served || serial.starts_with("bt-") || listed.iter().any(|l| &l.serial == serial)
+        });
         changed |= devices.len() != before;
         for l in &listed {
             let d = devices.entry(l.serial.clone()).or_insert_with(|| {
@@ -109,6 +117,7 @@ fn look(hub: &Arc<Hub>, pass: u32) {
                 Dev {
                     state: Device {
                         serial: l.serial.clone(),
+                        transport: "usb".into(),
                         ..Device::default()
                     },
                     link: None,

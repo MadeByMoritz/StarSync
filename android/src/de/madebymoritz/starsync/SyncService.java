@@ -6,6 +6,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothServerSocket;
+import android.bluetooth.BluetoothSocket;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -38,6 +42,8 @@ import org.json.JSONObject;
  */
 public final class SyncService extends Service {
     static final String SOCKET = "starsync";
+    /** The Bluetooth service computers look for; docs/PROTOKOLL.md. */
+    static final java.util.UUID BLUETOOTH = java.util.UUID.fromString("7df55810-8565-4013-8469-5e55af4760ba");
     static final String ACTION_PAIR = "de.madebymoritz.starsync.PAIR";
     static final String ACTION_REJECT = "de.madebymoritz.starsync.REJECT";
     static final String ACTION_STOP_RING = "de.madebymoritz.starsync.STOP_RING";
@@ -89,9 +95,11 @@ public final class SyncService extends Service {
             startForeground(ID_STATUS, status());
         }
         registerReceiver(power, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        registerReceiver(radio, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
         Thread t = new Thread(this::listen, "starsync-usb");
         t.setDaemon(true);
         t.start();
+        listenOnBluetooth();
     }
 
     @Override
@@ -114,6 +122,8 @@ public final class SyncService extends Service {
     public void onDestroy() {
         instance = null;
         unregisterReceiver(power);
+        unregisterReceiver(radio);
+        closeBluetooth();
         ring(false);
         try {
             if (server != null) {
@@ -155,6 +165,92 @@ public final class SyncService extends Service {
         }
     }
 
+    // --- Bluetooth ---
+
+    private BluetoothServerSocket bluetoothServer;
+
+    private final BroadcastReceiver radio = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            int state = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (state == BluetoothAdapter.STATE_ON) {
+                listenOnBluetooth();
+            } else if (state == BluetoothAdapter.STATE_TURNING_OFF || state == BluetoothAdapter.STATE_OFF) {
+                closeBluetooth();
+            }
+        }
+    };
+
+    /** Whether Android lets this app use Bluetooth connections. */
+    boolean bluetoothAllowed() {
+        return Build.VERSION.SDK_INT < 31 || checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    boolean bluetoothListening() {
+        return bluetoothServer != null;
+    }
+
+    private synchronized void closeBluetooth() {
+        if (bluetoothServer != null) {
+            try {
+                bluetoothServer.close();
+            } catch (IOException ignored) {
+            }
+            bluetoothServer = null;
+        }
+    }
+
+    /**
+     * Offers the service of StarSync to paired computers. Called again
+     * whenever Bluetooth comes on or the permission was given; harmless
+     * when it already listens.
+     */
+    synchronized void listenOnBluetooth() {
+        if (bluetoothServer != null || !bluetoothAllowed()) {
+            return;
+        }
+        BluetoothManager manager = getSystemService(BluetoothManager.class);
+        BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+        if (adapter == null || !adapter.isEnabled()) {
+            return;
+        }
+        final BluetoothServerSocket server;
+        try {
+            // Only paired devices get through, and Bluetooth encrypts;
+            // the trust of StarSync is decided above that, as over USB.
+            server = adapter.listenUsingRfcommWithServiceRecord("StarSync", BLUETOOTH);
+        } catch (IOException | SecurityException e) {
+            android.util.Log.w("StarSync", "no Bluetooth service: " + e);
+            return;
+        }
+        bluetoothServer = server;
+        Thread t = new Thread(() -> {
+            try {
+                while (true) {
+                    BluetoothSocket socket = server.accept();
+                    try {
+                        TlsStream tls = new TlsStream(identity.engine(), socket.getInputStream(), socket.getOutputStream());
+                        Thread s = new Thread(new Session(this, identity, tls, "bluetooth"), "starsync-session");
+                        s.setDaemon(true);
+                        s.start();
+                    } catch (java.security.GeneralSecurityException e) {
+                        socket.close();
+                    }
+                }
+            } catch (IOException e) {
+                // Bluetooth was switched off, or the service ends.
+            }
+            synchronized (SyncService.this) {
+                if (bluetoothServer == server) {
+                    bluetoothServer = null;
+                }
+            }
+        }, "starsync-bluetooth");
+        t.setDaemon(true);
+        t.start();
+        changed();
+    }
+
     /** The connection the screen talks about: the newest one. */
     Session session() {
         return sessions.isEmpty() ? null : sessions.get(sessions.size() - 1);
@@ -165,11 +261,17 @@ public final class SyncService extends Service {
     }
 
     void joined(Session s) {
-        // One connection per computer: an older one is a leftover.
+        // One connection per computer. The cable wins over Bluetooth: it
+        // can do more. Otherwise an older one is a leftover.
         for (Session old : sessions) {
-            if (old.peerFingerprint.equals(s.peerFingerprint)) {
-                old.close();
+            if (!old.peerFingerprint.equals(s.peerFingerprint)) {
+                continue;
             }
+            if (old.transport.equals("usb") && !s.transport.equals("usb") && !old.closed) {
+                s.close();
+                return;
+            }
+            old.close();
         }
         sessions.add(s);
         if (s.trusted()) {

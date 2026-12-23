@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2.0 · 23. Dezember 2026
+
+- **Bluetooth:** Die App bietet einen seriellen Dienst an, der Rechner verbindet sich über BlueZ mit gekoppelten Telefonen, die ihn haben. Darüber läuft alles außer der Bildschirmübertragung; das Kabel hat Vorrang. Geprüft mit nachgestelltem BlueZ und Telefon, nicht über echten Funk.
+- Das Fenster nennt die Verbindungsart und bietet „Bildschirm zeigen“ nur am Kabel an.
+- Die App zeigt bei gekoppelten Rechnern den Anfang des Fingerabdrucks, damit gleichnamige zu unterscheiden sind.
+- Der Handschlag hat ein Zeitlimit von acht Sekunden.
+
 ## 0.1.0 · 23. Dezember 2026
 
 Die erste lauffähige Version.

@@ -78,12 +78,18 @@ fn device(app: &mut App, col: WidgetId, d: &Device, buttons: &mut Vec<(WidgetId,
     let name = if d.name.is_empty() { &d.model } else { &d.name };
     let title = if name.is_empty() { &d.serial } else { name };
     app.add_child(col, Label::new(title).style(LabelStyle::Heading));
-    app.add_child(
-        col,
-        Label::paragraph(&status_text(d)).style(LabelStyle::Dim),
-    );
+    let bluetooth = d.transport == "bluetooth";
+    let mut status = status_text(d);
+    if bluetooth {
+        status = format!("Bluetooth · {status}");
+    }
+    app.add_child(col, Label::paragraph(&status).style(LabelStyle::Dim));
     let serial = || d.serial.clone();
     let mut add = |app: &mut App, row: WidgetId, label: &str, strong: bool, what: Do| {
+        // The screen of the phone needs the cable.
+        if bluetooth && matches!(what, Do::Mirror(..)) {
+            return;
+        }
         let kind = if strong {
             ButtonKind::Default
         } else {

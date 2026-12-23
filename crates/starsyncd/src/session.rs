@@ -55,6 +55,12 @@ pub fn serve(hub: &Arc<Hub>, serial: &str) -> io::Result<()> {
     let port = adb::forward(serial, "starsync")?;
     let result = talk(hub, serial, port);
     adb::unforward(serial, port);
+    ended(hub, serial);
+    result
+}
+
+/// Puts away what was known through a connection that is over.
+pub fn ended(hub: &Hub, serial: &str) {
     hub.with(serial, |d| {
         d.link = None;
         d.state.status = Status::Offline;
@@ -65,7 +71,6 @@ pub fn serve(hub: &Arc<Hub>, serial: &str) -> io::Result<()> {
     if let Some(n) = &hub.notes {
         n.close_all(serial);
     }
-    result
 }
 
 fn dial(hub: &Hub, port: u16) -> io::Result<(Arc<Link>, Incoming)> {
@@ -73,11 +78,7 @@ fn dial(hub: &Hub, port: u16) -> io::Result<(Arc<Link>, Incoming)> {
     for _ in 0..20 {
         let tried = TcpStream::connect(("127.0.0.1", port)).and_then(|s| {
             s.set_nodelay(true)?;
-            // The app may not answer at all; the handshake must not hang.
-            s.set_read_timeout(Some(Duration::from_secs(5)))?;
-            let pair = link::connect(&hub.identity, s.try_clone()?)?;
-            s.set_read_timeout(None)?;
-            Ok(pair)
+            link::connect(&hub.identity, s)
         });
         match tried {
             Ok(pair) => return Ok(pair),
@@ -93,7 +94,17 @@ fn bad(what: &str) -> io::Error {
 }
 
 fn talk(hub: &Arc<Hub>, serial: &str, port: u16) -> io::Result<()> {
-    let (link, mut incoming) = dial(hub, port)?;
+    let (link, incoming) = dial(hub, port)?;
+    converse(hub, serial, link, incoming)
+}
+
+/// Everything after the handshake, whatever carries the connection.
+pub fn converse(
+    hub: &Arc<Hub>,
+    serial: &str,
+    link: Arc<Link>,
+    mut incoming: Incoming,
+) -> io::Result<()> {
     link.send(&Frame::Message(Message::Hello {
         v: VERSION,
         id: hub.identity.id.clone(),
@@ -105,6 +116,23 @@ fn talk(hub: &Arc<Hub>, serial: &str, port: u16) -> io::Result<()> {
     };
     if v != VERSION {
         return Err(bad("another version"));
+    }
+    // One connection per phone, and the cable wins: it can do more.
+    let by_cable = !serial.starts_with("bt-");
+    let other = lock(&hub.devices)
+        .values()
+        .find(|d| d.state.serial != serial && d.state.fingerprint == link.peer && d.link.is_some())
+        .map(|d| (d.state.serial.clone(), d.link.clone()));
+    match other {
+        Some((_, Some(theirs))) if by_cable => theirs.close(),
+        Some(_) => {
+            link.close();
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "connected by cable already",
+            ));
+        }
+        None => {}
     }
     let wanted = lock(&hub.trusted).has(&link.peer);
     hub.with(serial, |d| {

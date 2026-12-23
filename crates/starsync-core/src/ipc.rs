@@ -98,7 +98,12 @@ pub struct Transfer {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
 pub struct Device {
+    /// What names the phone here: the serial number of the debugging
+    /// bridge, or `bt-` and its Bluetooth address.
     pub serial: String,
+    /// `usb` or `bluetooth`.
+    #[serde(default)]
+    pub transport: String,
     pub model: String,
     /// The name the phone gives itself.
     pub name: String,
