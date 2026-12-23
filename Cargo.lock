@@ -550,6 +550,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "starsync-mirror"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "starsync-core",
+]
+
+[[package]]
 name = "starsyncd"
 version = "0.1.0"
 dependencies = [
