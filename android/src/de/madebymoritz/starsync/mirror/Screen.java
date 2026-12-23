@@ -44,7 +44,14 @@ final class Screen {
             // Before that the compositor is asked directly.
         }
         Class<?> sc = Class.forName("android.view.SurfaceControl");
-        legacyCopy = (IBinder) sc.getMethod("createDisplay", String.class, boolean.class).invoke(null, "starsync", false);
+        Method create = sc.getMethod("createDisplay", String.class, boolean.class);
+        // Up to Android 11 a program started over the debugging bridge may
+        // copy protected pages too (the page where the PIN is typed, apps
+        // that forbid screenshots). Later versions answer with nothing.
+        legacyCopy = Shell.sdk() <= 30 ? (IBinder) create.invoke(null, "starsync", true) : null;
+        if (legacyCopy == null) {
+            legacyCopy = (IBinder) create.invoke(null, "starsync", false);
+        }
         int stack = layerStack();
         sc.getMethod("openTransaction").invoke(null);
         try {

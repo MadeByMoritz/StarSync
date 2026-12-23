@@ -2,7 +2,7 @@
 
 StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 0.3.0**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
+Stand: **Version 1.0.0**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15). Auf einem echten Telefon lief StarSync zum ersten Mal am 23. Dezember 2026, über Kabel und über Bluetooth; was dabei geprüft ist und was nicht, steht unten.
 
 ## Was es kann
 
@@ -33,7 +33,9 @@ Noch nicht enthalten: SMS, Anrufe annehmen oder ablehnen, Telefon als Touchpad. 
 3. **Koppeln**: Rechner und Telefon zeigen sechs Ziffern. Stimmen sie überein, auf beiden Seiten bestätigen. Erst danach geht irgendetwas hin oder her.
 4. Auf dem Telefon in der App **Benachrichtigungen freigeben**, wenn sie am Rechner erscheinen sollen.
 
-**Bildschirm zeigen** geht auch ohne App und ohne Kopplung, sobald USB-Debugging erlaubt ist: Rechte Maustaste ist „Zurück“, die mittlere „Start“, getippt wird mit der Tastatur des Rechners.
+**Bildschirm zeigen** geht auch ohne App und ohne Kopplung, sobald USB-Debugging erlaubt ist: Rechte Maustaste ist „Zurück“, die mittlere „Start“, getippt wird mit der Tastatur des Rechners. Unter dem Bild liegen Zurück, Start, zuletzt benutzte Apps, leiser, lauter und das Display des Telefons aus und an.
+
+**Schwarzes Bild beim Entsperren.** Android gibt die Seite, auf der PIN, Muster oder Passwort eingegeben werden, seit Android 12 an keine Kopie des Bildschirms, die ein Programm ohne Systemrechte macht; auch ein Bildschirmfoto bleibt dort schwarz. StarSync zeigt an der Stelle, was los ist: PIN oder Passwort lassen sich auf der Tastatur des Rechners tippen und mit Enter abschicken. Die Ziffern kommen als Tasten an, nicht als Klicks, es spielt also keine Rolle, ob das Telefon sein Nummernfeld mischt. Für jedes getippte Zeichen erscheint ein Punkt. Ein Muster lässt sich so nicht eingeben. Dasselbe Schwarz liefern Apps, die Aufnahmen verbieten (Banking, Passwortmanager); dort sagt es die Zeile unter dem Bild, Tippen und Klicken kommen weiter an. Bis Android 11 zeigt StarSync solche Seiten ganz normal.
 
 Von der Befehlszeile:
 
@@ -77,10 +79,12 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 | Mediensteuerung | automatischer Test mit nachgestelltem Abspieler; im Emulator mit der App: Titel erscheint, Pause und Weiter kommen am Abspieler an; mit VLC auf einem installierten PinkStarOS: „Pause“ vom Telefon hält die Wiedergabe an |
 | Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
 | Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
-| Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |
+| Echtes Telefon, Kabel und Bluetooth über echten Funk | erster Lauf am 23. Dezember 2026 mit Version 0.3.0 (Rückmeldung des Nutzers, kein Protokoll): Das Telefon wird erkannt, die Kopplung und die Verbindung über Bluetooth funktionieren, der Bildschirm wird übertragen. Die Entsperrseite war schwarz, daher die Erklärung in 1.0.0. Modell und Android-Version sind nicht festgehalten |
+| Schwarze Entsperrseite | in einem Emulator mit Verkaufs-Build (Android 15, Play-Store-Abbild, nicht debugfähig): Sperrbildschirm sichtbar, Entsperrseite schwarz, das Fenster erklärt es, PIN über die Tastatur und Enter entsperrt, danach ist das Bild wieder da; ausgeschalteter Bildschirm wird erklärt und per Klick geweckt |
+| Geschützte Seiten bis Android 11 | im Emulator mit Android 11: die Seite „PIN bestätigen“ der Einstellungen ist mit 0.3.0 schwarz, mit 1.0.0 zu sehen |
 | Android 10, 11, 12, 13 und 14 | im Emulator je Version: App startet, Verbindung und Begrüßung, Bildschirmübertragung mit Wischen und abgeschaltetem Display, Ton (ab 11) |
 | Anrufe als Benachrichtigung | **nicht geprüft**: der Emulator zeigt für einen nachgestellten Anruf keine Benachrichtigung |
-| Echtes Telefon, Geräte einzelner Hersteller | **nicht geprüft** |
+| Geräte einzelner Hersteller, eigene Sperrbildschirme und Tastaturen der Hersteller | **nicht geprüft** |
 
 ## Bauen und prüfen
 

@@ -72,6 +72,7 @@ Pakete in beide Richtungen: ein Byte Art, vier Bytes Länge (Big Endian), Inhalt
 | 2 | Video: acht Bytes Zeit (µs), ein Byte Merker (1 Konfiguration, 2 Schlüsselbild), dann H.264 (Annex B) |
 | 3 | Ton: acht Bytes Zeit (µs), dann PCM, 16 Bit, Stereo, 48 kHz |
 | 4 | Text, der auf dem Telefon kopiert wurde |
+| 5 | Zustand, ein Byte: Bit 0 das Telefon ist gesperrt, Bit 1 sein Bildschirm ist an; am Anfang und bei jeder Änderung |
 
 **Zum Telefon**
 

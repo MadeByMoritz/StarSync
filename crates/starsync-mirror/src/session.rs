@@ -68,6 +68,11 @@ pub enum Event {
     Picture(Picture),
     /// Text was copied on the phone.
     Clipboard(String),
+    /// The phone was locked or unlocked, its screen went on or off.
+    State {
+        locked: bool,
+        awake: bool,
+    },
     /// Over; the text says why, in words of the programs involved.
     Ended(String),
 }
@@ -315,6 +320,13 @@ fn receive(mut stream: TcpStream, tx: &Sender<Event>, options: &Options) -> io::
                 let text = String::from_utf8_lossy(&data).into_owned();
                 tx.send(Event::Clipboard(text))
                     .map_err(|_| io::ErrorKind::BrokenPipe)?;
+            }
+            wire::STATE if !data.is_empty() => {
+                tx.send(Event::State {
+                    locked: data[0] & wire::STATE_LOCKED != 0,
+                    awake: data[0] & wire::STATE_AWAKE != 0,
+                })
+                .map_err(|_| io::ErrorKind::BrokenPipe)?;
             }
             _ => {}
         }

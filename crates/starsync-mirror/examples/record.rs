@@ -57,6 +57,9 @@ fn main() -> std::io::Result<()> {
                     *last = Some(p);
                 }
                 Ok(Event::Clipboard(t)) => println!("clipboard {t:?}"),
+                Ok(Event::State { locked, awake }) => {
+                    println!("state locked={locked} awake={awake}")
+                }
                 Ok(Event::Ended(why)) => {
                     println!("ended {why:?}");
                     return false;

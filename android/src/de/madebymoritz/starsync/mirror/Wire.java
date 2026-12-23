@@ -16,6 +16,8 @@ final class Wire {
     static final int VIDEO = 2;
     static final int AUDIO = 3;
     static final int CLIPBOARD = 4;
+    /** One byte: bit 0 the phone is locked, bit 1 its screen is on. */
+    static final int STATE = 5;
     // To the phone.
     static final int TOUCH = 1;
     static final int KEY = 2;

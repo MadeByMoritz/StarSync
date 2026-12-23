@@ -5,7 +5,7 @@ Diese Datei wird mit cargo-about erzeugt und nicht von Hand bearbeitet.
 
 Übersicht
 ---------
-MIT License (179)
+MIT License (178)
 Apache License 2.0 (5)
 Unicode License v3 (5)
 BSD 3-Clause "New" or "Revised" License (4)
@@ -1210,7 +1210,6 @@ DEALINGS IN THE SOFTWARE.
 MIT License (MIT)
 
 Verwendet von:
-  - rustls-pemfile 2.2.0 <https://github.com/rustls/pemfile>
   - rustls 0.23.49 <https://github.com/rustls/rustls>
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>

@@ -75,6 +75,8 @@ public final class Main {
         input.handle(packet(Wire.COMMAND, new byte[] {7}));
         Thread v = new Thread(video, "video");
         v.start();
+        final Lock lock = new Lock(wire);
+        new Thread(lock, "lock").start();
         if (audio != null) {
             new Thread(audio, "audio").start();
         }
@@ -90,6 +92,7 @@ public final class Main {
                 // The computer closed the connection.
             }
             video.stop();
+            lock.stop();
             if (audio != null) {
                 audio.stop();
             }

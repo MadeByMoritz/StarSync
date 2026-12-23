@@ -9,6 +9,10 @@ pub const INFO: u8 = 1;
 pub const VIDEO: u8 = 2;
 pub const AUDIO: u8 = 3;
 pub const CLIPBOARD: u8 = 4;
+/// One byte: bit 0 the phone is locked, bit 1 its screen is on.
+pub const STATE: u8 = 5;
+pub const STATE_LOCKED: u8 = 1;
+pub const STATE_AWAKE: u8 = 2;
 /// Kinds to the phone.
 pub const TOUCH: u8 = 1;
 pub const KEY: u8 = 2;

@@ -11,6 +11,8 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -93,14 +95,12 @@ impl Identity {
         if !id_path.exists() {
             write_private(&id_path, random_id()?.as_bytes())?;
         }
-        let key = rustls_pemfile::pkcs8_private_keys(&mut fs::read(&key_path)?.as_slice())
-            .next()
-            .ok_or_else(|| other("no key in key.pem"))??
+        let key = PrivatePkcs8KeyDer::from_pem_file(&key_path)
+            .map_err(other)?
             .secret_pkcs8_der()
             .to_vec();
-        let certificate = rustls_pemfile::certs(&mut fs::read(&cert_path)?.as_slice())
-            .next()
-            .ok_or_else(|| other("no certificate in certificate.pem"))??
+        let certificate = CertificateDer::from_pem_file(&cert_path)
+            .map_err(other)?
             .to_vec();
         let name = fs::read_to_string("/etc/hostname")
             .map(|s| s.trim().to_owned())

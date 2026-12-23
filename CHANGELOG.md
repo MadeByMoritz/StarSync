@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.0.0 · 23. Dezember 2026
+
+Die erste Version, die auf einem echten Telefon gelaufen ist (über Kabel und über Bluetooth).
+
+- **Schwarzes Bild beim Entsperren wird erklärt.** Android gibt die Seite für PIN, Muster oder Passwort seit Android 12 an keine Kopie des Bildschirms, die ohne Systemrechte entsteht; das Fenster blieb dort schwarz. Jetzt steht an der Stelle, dass das Telefon gesperrt ist und dass PIN oder Passwort auf der Tastatur des Rechners getippt werden können, mit einem Punkt je getipptem Zeichen. Die Ziffern kommen als Tasten an: Ein gemischtes Nummernfeld stört nicht.
+- **Ausgeschalteter Bildschirm:** Das Fenster sagt es, ein Klick oder eine Taste weckt das Telefon.
+- **Bis Android 11** werden geschützte Seiten (Entsperrseite, Apps, die Aufnahmen verbieten) jetzt mit übertragen. Ab Android 12 lässt das System das für Programme ohne Systemrechte nicht mehr zu; bei einem ganz schwarzen Bild sagt es die Zeile unter dem Bild.
+- **Die Knöpfe unter dem Bild stehen in einer Reihe**, mit Zeichen statt Wörtern (die Wörter erscheinen, wenn der Zeiger darauf ruht).
+- Die Übertragung meldet dem Rechner, ob das Telefon gesperrt und ob sein Bildschirm an ist (neue Paketart 5, siehe `docs/PROTOKOLL.md`).
+
 ## 0.3.0 · 23. Dezember 2026
 
 - **Mediensteuerung.** Das Telefon zeigt, was am Rechner läuft (Titel und Interpret aus jedem Abspieler, der sich nach MPRIS meldet), als Benachrichtigung mit Knöpfen und in der App, und kann anhalten, fortsetzen und zum nächsten oder vorigen Stück springen. Im Fenster von StarSync abschaltbar.
