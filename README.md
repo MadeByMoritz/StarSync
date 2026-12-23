@@ -2,7 +2,7 @@
 
 StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 1.0.0**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15). Auf einem echten Telefon lief StarSync zum ersten Mal am 23. Dezember 2026, über Kabel und über Bluetooth; was dabei geprüft ist und was nicht, steht unten.
+Stand: **Version 1.1.0**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15). Auf einem echten Telefon lief StarSync zum ersten Mal am 23. Dezember 2026, über Kabel und über Bluetooth; was dabei geprüft ist und was nicht, steht unten.
 
 ## Was es kann
 
@@ -15,6 +15,8 @@ Stand: **Version 1.0.0**. Was als geprüft gilt, lief im Android-Emulator (Andro
 | **Mediensteuerung** | Das Telefon zeigt, was am Rechner läuft, und kann anhalten, fortsetzen und springen: als Benachrichtigung mit Knöpfen und in der App. |
 | **Akkustand** | steht im Fenster und in `starsyncctl status`. |
 | **Bildschirm zeigen** | Der Bildschirm des Telefons in einem Fenster, mit Ton. Maus, Mausrad und Tastatur bedienen das Telefon; das Display des Telefons kann dabei aus bleiben. Dafür muss auf dem Telefon nichts installiert sein. |
+
+In **Orbit ab 1.4.0** gehört das Telefon zum Desktop: StarSync sitzt als Zeichen in der Leiste (Menü: Bildschirm zeigen, Datei senden, klingeln lassen), der Dateimanager und Starsnip haben „Ans Telefon senden“, und nach einer Bildschirmaufnahme bietet die Benachrichtigung es an. Kommt eine Datei an oder nicht, sagt es eine Benachrichtigung.
 
 Über **Bluetooth** geht alles außer „Bildschirm zeigen“; das braucht das Kabel. Hängt das Telefon am Kabel, wird das Kabel benutzt.
 
@@ -44,7 +46,11 @@ starsyncctl status
 starsyncctl pair -            # „-“ genügt, wenn nur ein Telefon angeschlossen ist
 starsyncctl send - foto.jpg
 starsyncctl ring -
+starsync --send foto.jpg      # ohne Fenster ans verbundene Telefon; ohne Datei fragt ein Dialog
+starsync --mirror             # gleich den Bildschirm des Telefons zeigen
 ```
+
+Nach einem Update des Pakets übernimmt der neue Dienst von selbst, sobald gerade keine Datei unterwegs ist; eine Neuanmeldung ist dafür nicht mehr nötig.
 
 ## Wie es gebaut ist
 
@@ -83,6 +89,8 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 | Schwarze Entsperrseite | in einem Emulator mit Verkaufs-Build (Android 15, Play-Store-Abbild, nicht debugfähig): Sperrbildschirm sichtbar, Entsperrseite schwarz, das Fenster erklärt es, PIN über die Tastatur und Enter entsperrt, danach ist das Bild wieder da; ausgeschalteter Bildschirm wird erklärt und per Klick geweckt |
 | Geschützte Seiten bis Android 11 | im Emulator mit Android 11: die Seite „PIN bestätigen“ der Einstellungen ist mit 0.3.0 schwarz, mit 1.0.0 zu sehen |
 | Android 10, 11, 12, 13 und 14 | im Emulator je Version: App startet, Verbindung und Begrüßung, Bildschirmübertragung mit Wischen und abgeschaltetem Display, Ton (ab 11) |
+| Zeichen in der Leiste mit Menü, `starsync --send` und `--mirror`, Benachrichtigung nach dem Senden | im Emulator (Android 15) in einer Orbit-Sitzung mit Leiste: Menü öffnet den Bildschirm des Telefons, die gesendete Datei kommt an |
+| Übernahme durch den neuen Dienst nach einem Update | mit laufendem Dienst: Programmdatei ersetzt, derselbe Prozess läuft danach mit der neuen Datei und antwortet |
 | Anrufe als Benachrichtigung | **nicht geprüft**: der Emulator zeigt für einen nachgestellten Anruf keine Benachrichtigung |
 | Geräte einzelner Hersteller, eigene Sperrbildschirme und Tastaturen der Hersteller | **nicht geprüft** |
 

@@ -4,6 +4,12 @@
 starsync \- window of StarSync, the connection to Android phones
 .SH SYNOPSIS
 .B starsync
+.br
+.B starsync \-\-send
+.RI [ file " ...]"
+.br
+.B starsync \-\-mirror
+.RI [ serial ]
 .SH DESCRIPTION
 Shows the phones the service
 .BR starsyncd (1)
@@ -14,6 +20,15 @@ StarSync are switched on.
 "Bildschirm zeigen" opens the screen of the phone in a window of its own.
 Mouse, wheel and keyboard go to the phone; the right mouse button is
 "back", the middle one "home".
+.SH OPTIONS
+.TP
+.BR \-\-send " [" \fIfile\fR " ...]"
+Send the files to the connected phone without opening the window. Without a
+file a dialog asks for one. A notification of the service says how it went.
+If no phone is connected the window opens and says so.
+.TP
+.BR \-\-mirror " [" \fIserial\fR ]
+Open the screen of the phone at once.
 .SH SEE ALSO
 .BR starsyncctl (1),
 .BR starsyncd (1)
