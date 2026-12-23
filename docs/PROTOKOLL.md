@@ -83,4 +83,4 @@ Pakete in beide Richtungen: ein Byte Art, vier Bytes Länge (Big Endian), Inhalt
 | 6 | Zwischenablage setzen: ein Byte (1 = gleich einfügen), dann Text |
 | 7 | um ein Schlüsselbild bitten |
 
-Das Programm benutzt Teile von Android, die nicht zur öffentlichen Schnittstelle gehören (Bild des Displays kopieren, Eingaben einspeisen, Display abschalten). Jeder dieser Schritte wird zur Laufzeit gesucht und kann auf einer Android-Version fehlen; geprüft ist Android 15.
+Das Programm benutzt Teile von Android, die nicht zur öffentlichen Schnittstelle gehören (Bild des Displays kopieren, Eingaben einspeisen, Display abschalten). Jeder dieser Schritte wird zur Laufzeit gesucht und kann auf einer Android-Version oder bei einem Hersteller fehlen; geprüft sind Android 10 bis 15 im Emulator.

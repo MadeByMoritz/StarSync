@@ -23,6 +23,8 @@ final class Shell {
     static final String PACKAGE = "com.android.shell";
 
     private static Context context;
+    /** The object of the system that stands for this process. */
+    private static Object thread;
 
     private Shell() {
     }
@@ -36,7 +38,7 @@ final class Shell {
             Class<?> threadClass = Class.forName("android.app.ActivityThread");
             Constructor<?> make = threadClass.getDeclaredConstructor();
             make.setAccessible(true);
-            Object thread = make.newInstance();
+            thread = make.newInstance();
             Method system = threadClass.getDeclaredMethod("getSystemContext");
             system.setAccessible(true);
             context = new AsShell((Context) system.invoke(thread));
@@ -73,6 +75,28 @@ final class Shell {
         public int getDeviceId() {
             return 0;
         }
+    }
+
+    /**
+     * Android 11 asks "which app is this?" when sound is recorded and takes
+     * the answer from the application of the process. There is none here,
+     * so one is put in place whose name is the shell's.
+     */
+    static void standInForAnApp() throws ReflectiveOperationException {
+        Context shell = context();
+        Class<?> threadClass = Class.forName("android.app.ActivityThread");
+        java.lang.reflect.Field current = threadClass.getDeclaredField("sCurrentActivityThread");
+        current.setAccessible(true);
+        if (current.get(null) == null) {
+            current.set(null, thread);
+        }
+        android.app.Application app = new android.app.Application();
+        java.lang.reflect.Field base = ContextWrapper.class.getDeclaredField("mBase");
+        base.setAccessible(true);
+        base.set(app, shell);
+        java.lang.reflect.Field initial = threadClass.getDeclaredField("mInitialApplication");
+        initial.setAccessible(true);
+        initial.set(current.get(null), app);
     }
 
     static IBinder service(String name) throws ReflectiveOperationException {

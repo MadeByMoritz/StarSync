@@ -1,7 +1,9 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## 0.2.2 · 23. Dezember 2026
 
+- **Geprüft auf Android 10 bis 15.** App, Verbindung und Bildschirmübertragung liefen im Emulator auf jeder dieser Versionen; die Übertragung nimmt je nach Version andere Wege im System.
+- **Ton unter Android 11.** Android 11 lässt nur aufnehmen, wer im Vordergrund ist und sich als App ausweist. Beim Start der Übertragung erscheint dort deshalb für einen Augenblick ein Fenster der Shell und verschwindet wieder. Bekommt die Übertragung keinen Ton, sagt sie es jetzt, statt still zu bleiben. Unter Android 10 gibt es vom System her keinen Ton.
 - Ein Anruf erscheint am Rechner als Benachrichtigung (bisher blieben alle laufenden Vorgänge auf dem Telefon). Im Emulator nicht nachstellbar, daher ungeprüft.
 - Der Test des Dienstes mit nachgestelltem Telefon prüft jetzt auch Dateien in beide Richtungen.
 

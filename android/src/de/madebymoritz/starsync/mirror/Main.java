@@ -67,8 +67,10 @@ public final class Main {
         }
         final Wire wire = new Wire(socket.getOutputStream());
         final Video video = new Video(wire, option(args, "max", 1600), option(args, "bitrate", 8_000_000), option(args, "fps", 60));
-        final Audio audio = option(args, "audio", 1) != 0 && Shell.sdk() >= 30 ? new Audio(wire) : null;
         final Input input = new Input(video, wire);
+        final Audio audio = option(args, "audio", 1) != 0 && Shell.sdk() >= 30
+                ? new Audio(wire, () -> input.handle(packet(Wire.COMMAND, new byte[] {1})))
+                : null;
         final boolean dark = option(args, "off", 0) != 0;
         input.handle(packet(Wire.COMMAND, new byte[] {7}));
         Thread v = new Thread(video, "video");

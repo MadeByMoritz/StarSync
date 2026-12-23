@@ -2,7 +2,7 @@
 
 StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 0.2.1**. Was als geprüft gilt, lief im Android-Emulator (Android 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
+Stand: **Version 0.2.2**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
 
 ## Was es kann
 
@@ -22,7 +22,7 @@ Noch nicht enthalten: SMS, Anrufe, Mediensteuerung, Telefon als Touchpad. Was es
 ## Voraussetzungen
 
 - PinkStarOS oder ein anderes Debian 13 mit Orbit; das Paket bringt `adb`, `ffmpeg` und `pw-play` als Abhängigkeiten mit.
-- Android 10 oder neuer. In den Entwickleroptionen des Telefons muss **USB-Debugging** eingeschaltet sein; beim ersten Anschließen fragt das Telefon, ob es dem Rechner traut. Ton beim Übertragen des Bildschirms gibt es ab Android 11.
+- Android 10 oder neuer. In den Entwickleroptionen des Telefons muss **USB-Debugging** eingeschaltet sein; beim ersten Anschließen fragt das Telefon, ob es dem Rechner traut. Ton beim Übertragen des Bildschirms gibt es ab Android 11; unter Android 11 blendet das Telefon dafür beim Start kurz ein Fenster ein.
 - Für Bluetooth: Telefon und Rechner in den Bluetooth-Einstellungen koppeln und in der App „Bluetooth erlauben“. USB-Debugging ist dafür nicht nötig, die App muss aber auf dem Telefon sein (einmal per Kabel installieren oder die APK aus dem Release aufspielen).
 
 ## Benutzen
@@ -76,7 +76,9 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 | Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
 | Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
 | Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |
-| Echtes Telefon, andere Android-Versionen als 15 | **nicht geprüft** |
+| Android 10, 11, 12, 13 und 14 | im Emulator je Version: App startet, Verbindung und Begrüßung, Bildschirmübertragung mit Wischen und abgeschaltetem Display, Ton (ab 11) |
+| Anrufe als Benachrichtigung | **nicht geprüft**: der Emulator zeigt für einen nachgestellten Anruf keine Benachrichtigung |
+| Echtes Telefon, Geräte einzelner Hersteller | **nicht geprüft** |
 
 ## Bauen und prüfen
 
