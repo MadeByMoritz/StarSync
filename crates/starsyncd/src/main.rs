@@ -7,6 +7,7 @@ mod clipboard;
 mod hub;
 mod media;
 mod notes;
+mod renew;
 mod server;
 mod session;
 mod text;
@@ -24,6 +25,7 @@ use hub::{lock, Dev, Hub};
 const LOOK: Duration = Duration::from_secs(2);
 
 fn main() {
+    let own = renew::Own::at_start();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         None => {}
@@ -92,13 +94,36 @@ fn main() {
         thread::spawn(move || media::run(&hub));
     }
     let mut pass = 0u32;
+    let mut other = 0u32;
     loop {
         if hub.adb {
             look(&hub, pass);
         }
         pass = pass.wrapping_add(1);
+        // An update put a newer service on the disk: it takes over, but not
+        // in the middle of a file. The phones find the new one by
+        // themselves, as after any other start.
+        other = match &own {
+            Some(own) if own.replaced() => other + 1,
+            _ => 0,
+        };
+        if other >= renew::SETTLED && !transferring(&hub) {
+            if let Some(own) = &own {
+                eprintln!("starsyncd: a newer service was installed, it takes over");
+                let failed = own.start_again();
+                eprintln!("starsyncd: the newer service did not start: {failed}");
+                other = 0;
+            }
+        }
         thread::sleep(LOOK);
     }
+}
+
+/// Whether a file is on its way to or from a phone.
+fn transferring(hub: &Arc<Hub>) -> bool {
+    lock(&hub.devices)
+        .values()
+        .any(|d| d.state.transfers.iter().any(|t| t.good.is_none()))
 }
 
 /// Compares the phones that are known with what the bridge lists now.
