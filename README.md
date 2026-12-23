@@ -74,7 +74,7 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 | USB: Kopplung, Benachrichtigungen, Zwischenablage, Dateien, Links, Klingeln, Akku | im Emulator mit Dienst und Fenster in einer Orbit-Sitzung, jeweils in beide Richtungen |
 | Bildschirm zeigen: Bild, Ton, Antippen, Wischen, Tippen, Einfügen, Drehen, Display aus | im Emulator |
 | Auf einem installierten PinkStarOS 1.0.3 (virtuelle Maschine, Telefon aus dem Emulator über `adb connect`) | Installation mit `pinkpkg install starsync`, Start des Dienstes mit der Anmeldung, Kopplung, Benachrichtigungen im Desktop, Fenster, Bildschirm zeigen |
-| Mediensteuerung | automatischer Test mit nachgestelltem Abspieler; im Emulator mit der App: Titel erscheint, Pause und Weiter kommen am Abspieler an. Mit einem echten Abspieler (VLC, Browser) **nicht geprüft** |
+| Mediensteuerung | automatischer Test mit nachgestelltem Abspieler; im Emulator mit der App: Titel erscheint, Pause und Weiter kommen am Abspieler an; mit VLC auf einem installierten PinkStarOS: „Pause“ vom Telefon hält die Wiedergabe an |
 | Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
 | Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
 | Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |
