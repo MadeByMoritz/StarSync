@@ -26,7 +26,10 @@ pub fn read(from: &mut impl Read) -> io::Result<(u8, Vec<u8>)> {
     from.read_exact(&mut head)?;
     let length = u32::from_be_bytes([head[1], head[2], head[3], head[4]]) as usize;
     if length > LIMIT {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "packet too large"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "packet too large",
+        ));
     }
     let mut data = vec![0u8; length];
     from.read_exact(&mut data)?;
@@ -127,11 +130,20 @@ mod tests {
             touch(Touch::Down, 0, 0x0102, 0x0304, 720, 1600),
             [TOUCH, 0, 0, 0, 10, 0, 0, 1, 2, 3, 4, 0x02, 0xd0, 0x06, 0x40]
         );
-        assert_eq!(key(true, 66, 0x1000, 0), [KEY, 0, 0, 0, 10, 0, 0, 0, 0, 66, 0, 0, 0x10, 0, 0]);
+        assert_eq!(
+            key(true, 66, 0x1000, 0),
+            [KEY, 0, 0, 0, 10, 0, 0, 0, 0, 66, 0, 0, 0x10, 0, 0]
+        );
         assert_eq!(key(false, 4, 0, 0)[5], 1);
         assert_eq!(text("hé"), [TEXT, 0, 0, 0, 3, b'h', 0xc3, 0xa9]);
-        assert_eq!(scroll(1, 2, 3, 4, -120, 120)[13..], [0xff, 0x88, 0x00, 0x78]);
-        assert_eq!(set_clipboard("a", true), [SET_CLIPBOARD, 0, 0, 0, 2, 1, b'a']);
+        assert_eq!(
+            scroll(1, 2, 3, 4, -120, 120)[13..],
+            [0xff, 0x88, 0x00, 0x78]
+        );
+        assert_eq!(
+            set_clipboard("a", true),
+            [SET_CLIPBOARD, 0, 0, 0, 2, 1, b'a']
+        );
         let mut line = &packet(VIDEO, &[9, 8, 7])[..];
         assert_eq!(read(&mut line).unwrap(), (VIDEO, vec![9, 8, 7]));
         let mut huge = &[VIDEO, 0xff, 0xff, 0xff, 0xff][..];

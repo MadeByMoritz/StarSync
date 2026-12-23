@@ -22,7 +22,10 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (serial, apk, out) = (&args[0], Path::new(&args[1]), Path::new(&args[2]));
     std::fs::create_dir_all(out)?;
-    let mut options = Options { audio_file: Some(out.join("audio.raw")), ..Options::default() };
+    let mut options = Options {
+        audio_file: Some(out.join("audio.raw")),
+        ..Options::default()
+    };
     let mut steps = Vec::new();
     for a in &args[3..] {
         match a.as_str() {
@@ -43,7 +46,10 @@ fn main() -> std::io::Result<()> {
             let left = end.saturating_duration_since(Instant::now());
             match session.events.recv_timeout(left) {
                 Ok(Event::Info(i)) => {
-                    println!("info {}x{} of {}x{} rotation {}", i.width, i.height, i.device_width, i.device_height, i.rotation);
+                    println!(
+                        "info {}x{} of {}x{} rotation {}",
+                        i.width, i.height, i.device_width, i.device_height, i.rotation
+                    );
                     (*w, *h) = (i.width as u16, i.height as u16);
                 }
                 Ok(Event::Picture(p)) => {
@@ -70,15 +76,22 @@ fn main() -> std::io::Result<()> {
         let (name, value) = step.split_once(':').unwrap_or((&step, ""));
         match name {
             "wait" => {
-                if !pump(Duration::from_secs_f32(value.parse().unwrap_or(1.0)), &mut last, &mut w, &mut h) {
+                if !pump(
+                    Duration::from_secs_f32(value.parse().unwrap_or(1.0)),
+                    &mut last,
+                    &mut w,
+                    &mut h,
+                ) {
                     break;
                 }
             }
             "shot" => {
                 if let Some(p) = &last {
-                    let mut f = std::io::BufWriter::new(std::fs::File::create(out.join(format!("{value}.ppm")))?);
+                    let mut f = std::io::BufWriter::new(std::fs::File::create(
+                        out.join(format!("{value}.ppm")),
+                    )?);
                     write!(f, "P6\n{} {}\n255\n", p.width, p.height)?;
-                    for px in p.data.chunks_exact(4) {
+                    for px in p.data.as_chunks::<4>().0 {
                         f.write_all(&[px[2], px[1], px[0]])?;
                     }
                     println!("shot {value} {}x{}", p.width, p.height);

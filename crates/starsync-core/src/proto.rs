@@ -122,7 +122,10 @@ impl Frame {
         }
         let length = 1 + head.len() + body.len();
         if length > FRAME_LIMIT {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "frame too large"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "frame too large",
+            ));
         }
         let mut out = Vec::with_capacity(4 + length);
         out.extend_from_slice(&(length as u32).to_be_bytes());
@@ -193,13 +196,26 @@ mod tests {
             kind: "desktop".into(),
         };
         let json = serde_json::to_string(&m).unwrap();
-        assert_eq!(json, r#"{"t":"hello","v":1,"id":"a","name":"Rechner","kind":"desktop"}"#);
-        assert_eq!(serde_json::to_string(&Message::Pair).unwrap(), r#"{"t":"pair"}"#);
+        assert_eq!(
+            json,
+            r#"{"t":"hello","v":1,"id":"a","name":"Rechner","kind":"desktop"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&Message::Pair).unwrap(),
+            r#"{"t":"pair"}"#
+        );
         let n: Message = serde_json::from_str(
             r#"{"t":"notification","key":"k","package":"p","app":"App","title":"T","text":"x","time":5,"clearable":true}"#,
         )
         .unwrap();
-        assert!(matches!(n, Message::Notification { icon: None, clearable: true, .. }));
+        assert!(matches!(
+            n,
+            Message::Notification {
+                icon: None,
+                clearable: true,
+                ..
+            }
+        ));
         let gone: Message = serde_json::from_str(r#"{"t":"notification_gone","key":"k"}"#).unwrap();
         assert_eq!(gone, Message::NotificationGone { key: "k".into() });
     }
@@ -214,9 +230,17 @@ mod tests {
     #[test]
     fn frames_come_out_as_they_went_in() {
         let frames = [
-            Frame::Message(Message::Clipboard { text: "Grüße ⭐".into() }),
-            Frame::Chunk { transfer: 7, data: vec![1, 2, 3] },
-            Frame::Chunk { transfer: u32::MAX, data: Vec::new() },
+            Frame::Message(Message::Clipboard {
+                text: "Grüße ⭐".into(),
+            }),
+            Frame::Chunk {
+                transfer: 7,
+                data: vec![1, 2, 3],
+            },
+            Frame::Chunk {
+                transfer: u32::MAX,
+                data: Vec::new(),
+            },
         ];
         let mut line = Vec::new();
         for f in &frames {
@@ -249,7 +273,10 @@ mod tests {
         assert!(Frame::take(&mut short_chunk).is_err());
         let mut junk = vec![0, 0, 0, 3, 0, b'{', b'x'];
         assert!(Frame::take(&mut junk).is_err());
-        let too_long = Frame::Chunk { transfer: 1, data: vec![0; FRAME_LIMIT] };
+        let too_long = Frame::Chunk {
+            transfer: 1,
+            data: vec![0; FRAME_LIMIT],
+        };
         assert!(too_long.encode().is_err());
     }
 }

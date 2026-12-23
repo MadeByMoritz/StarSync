@@ -1,0 +1,51 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH STARSYNCCTL 1 "2026-12-23" "StarSync" "PinkStarOS"
+.SH NAME
+starsyncctl \- StarSync from the command line
+.SH SYNOPSIS
+.B starsyncctl
+.I command
+.RI [ phone ]
+.RI [ ... ]
+.SH DESCRIPTION
+Talks to the service
+.BR starsyncd (1)
+of the session.
+.I phone
+is the serial number shown by
+.BR status ;
+with one phone only, "\-" will do.
+.SH COMMANDS
+.TP
+.B status, watch, json
+The phones and their state: once, after every change, or as JSON.
+.TP
+.BI pair " phone" ", unpair " phone
+Pair with a phone (or agree to its request), or end the pairing.
+.TP
+.BI forget " fingerprint"
+Forget a paired phone that is not connected.
+.TP
+.BI ring " phone" " [off]"
+Make the phone ring to find it, or end that.
+.TP
+.BI send " phone file ..."
+Send files to the phone; they arrive in its folder Download/StarSync.
+.TP
+.BI url " phone address"
+Send a link to the phone.
+.TP
+.BI clip " phone text"
+Put text on the clipboard of the phone.
+.TP
+.BI install " phone"
+Put the app of StarSync on a phone that lacks it.
+.TP
+.BI set " name" " on|off"
+Switch a part on or off: notifications, clipboard or files.
+.SH EXIT STATUS
+0 if the request was carried out, 1 if not, 2 if it was not understood or
+the service does not answer.
+.SH SEE ALSO
+.BR starsync (1),
+.BR starsyncd (1)

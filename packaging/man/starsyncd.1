@@ -1,0 +1,41 @@
+.\" SPDX-License-Identifier: LicenseRef-MOL-1.0
+.TH STARSYNCD 1 "2026-12-23" "StarSync" "PinkStarOS"
+.SH NAME
+starsyncd \- service of StarSync in the session of the user
+.SH SYNOPSIS
+.B starsyncd
+.SH DESCRIPTION
+Finds the Android phones the debugging bridge
+.BR adb (1)
+lists, starts the app of StarSync on them and keeps an encrypted
+connection to each. Phone and computer trust each other only after both
+users compared six digits and agreed to pair.
+.PP
+Across the connection go the battery state and the notifications of the
+phone, text for the clipboard in both directions, links, files in both
+directions and the request to ring. It is started with the graphical
+session (systemd user unit
+.BR starsync.service ).
+.SH FILES
+.TP
+.I $XDG_STATE_HOME/starsync/
+Key and certificate of this computer, and the phones it trusts.
+.TP
+.I $XDG_CONFIG_HOME/starsync/settings.json
+Which parts are switched on.
+.TP
+.I $XDG_RUNTIME_DIR/starsync.sock
+Where the window and the command line reach the service.
+.TP
+.I Downloads/StarSync
+Files that came from a phone.
+.SH ENVIRONMENT
+.TP
+.B STARSYNC_ADB
+Another debugging bridge than the adb on the path.
+.TP
+.B STARSYNC_APK
+Another app file than /usr/share/starsync/starsync.apk.
+.SH SEE ALSO
+.BR starsync (1),
+.BR starsyncctl (1)

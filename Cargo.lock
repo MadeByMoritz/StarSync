@@ -1321,6 +1321,8 @@ dependencies = [
  "serde_json",
  "sha2",
  "starsync-core",
+ "wayland-client",
+ "wayland-protocols",
  "zbus",
 ]
 

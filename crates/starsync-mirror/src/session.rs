@@ -78,12 +78,20 @@ pub struct Control(Arc<Mutex<TcpStream>>);
 
 impl Control {
     pub fn send(&self, packet: &[u8]) -> bool {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).write_all(packet).is_ok()
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .write_all(packet)
+            .is_ok()
     }
 
     /// Ends the mirror: the phone stops its part when the line closes.
     pub fn close(&self) {
-        let _ = self.0.lock().unwrap_or_else(PoisonError::into_inner).shutdown(Shutdown::Both);
+        let _ = self
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .shutdown(Shutdown::Both);
     }
 }
 
@@ -187,10 +195,17 @@ pub fn start(serial: &str, apk: &Path, options: &Options) -> io::Result<Session>
     let (tx, events) = mpsc::channel();
     let options = options.clone();
     thread::spawn(move || {
-        let mut why = receive(stream, &tx, &options).err().map(|e| e.to_string()).unwrap_or_default();
+        let mut why = receive(stream, &tx, &options)
+            .err()
+            .map(|e| e.to_string())
+            .unwrap_or_default();
         // The phone may still be writing down why it stopped.
         thread::sleep(Duration::from_millis(200));
-        for line in said_later.lock().unwrap_or_else(PoisonError::into_inner).iter() {
+        for line in said_later
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+        {
             why.push('\n');
             why.push_str(line);
         }
@@ -221,7 +236,13 @@ impl Sound {
             return File::create(path).map(Sound::File).unwrap_or(Sound::None);
         }
         Command::new("pw-play")
-            .args(["--rate=48000", "--channels=2", "--format=s16", "--latency=40ms", "-"])
+            .args([
+                "--rate=48000",
+                "--channels=2",
+                "--format=s16",
+                "--latency=40ms",
+                "-",
+            ])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -261,12 +282,18 @@ fn receive(mut stream: TcpStream, tx: &Sender<Event>, options: &Options) -> io::
         let (kind, data) = wire::read(&mut stream)?;
         match kind {
             wire::INFO => {
-                let info: Info = serde_json::from_slice(&data).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                let info: Info = serde_json::from_slice(&data)
+                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
                 if info.width == 0 || info.height == 0 || info.width > 8192 || info.height > 8192 {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "picture size"));
                 }
                 // Another shape is another stream: a decoder of its own.
-                decoder = Some(Decoder::start(info.width, info.height, tx.clone(), Event::Picture)?);
+                decoder = Some(Decoder::start(
+                    info.width,
+                    info.height,
+                    tx.clone(),
+                    Event::Picture,
+                )?);
                 if tx.send(Event::Info(info)).is_err() {
                     return Ok(());
                 }
@@ -278,9 +305,9 @@ fn receive(mut stream: TcpStream, tx: &Sender<Event>, options: &Options) -> io::
             }
             wire::AUDIO if data.len() > 8 => sound.play(&data[8..]),
             wire::CLIPBOARD => {
-                if tx.send(Event::Clipboard(String::from_utf8_lossy(&data).into_owned())).is_err() {
-                    return Ok(());
-                }
+                let text = String::from_utf8_lossy(&data).into_owned();
+                tx.send(Event::Clipboard(text))
+                    .map_err(|_| io::ErrorKind::BrokenPipe)?;
             }
             _ => {}
         }

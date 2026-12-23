@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=StarSync
+GenericName=Phone connection
+GenericName[de]=Verbindung zum Telefon
+Comment=Notifications, clipboard, files and the screen of an Android phone
+Comment[de]=Benachrichtigungen, Zwischenablage, Dateien und der Bildschirm eines Android-Telefons
+Exec=starsync
+Icon=pinkstaros-starsync
+Categories=Utility;System;
+Keywords=Android;Phone;Telefon;Handy;Mirror;
+StartupWMClass=pinkstaros-starsync

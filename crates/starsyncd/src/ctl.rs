@@ -44,9 +44,15 @@ fn usage() -> &'static str {
 
 fn status(s: Status) -> &'static str {
     match s {
-        Status::Unauthorized => t("am Telefon USB-Debugging für diesen Rechner zulassen", "allow USB debugging for this computer on the phone"),
+        Status::Unauthorized => t(
+            "am Telefon USB-Debugging für diesen Rechner zulassen",
+            "allow USB debugging for this computer on the phone",
+        ),
         Status::Offline => t("nicht verbunden", "not connected"),
-        Status::NoApp => t("App fehlt (starsyncctl install)", "app missing (starsyncctl install)"),
+        Status::NoApp => t(
+            "App fehlt (starsyncctl install)",
+            "app missing (starsyncctl install)",
+        ),
         Status::Starting => t("verbindet", "connecting"),
         Status::Unpaired => t("nicht gekoppelt", "not paired"),
         Status::Paired => t("gekoppelt", "paired"),
@@ -55,10 +61,19 @@ fn status(s: Status) -> &'static str {
 
 fn show(state: &State) {
     if !state.adb {
-        println!("{}", t("Die Debugging-Brücke (adb) ist nicht installiert.", "The debugging bridge (adb) is not installed."));
+        println!(
+            "{}",
+            t(
+                "Die Debugging-Brücke (adb) ist nicht installiert.",
+                "The debugging bridge (adb) is not installed."
+            )
+        );
     }
     if state.devices.is_empty() {
-        println!("{}", t("Kein Telefon angeschlossen.", "No phone connected."));
+        println!(
+            "{}",
+            t("Kein Telefon angeschlossen.", "No phone connected.")
+        );
     }
     for d in &state.devices {
         let name = if d.name.is_empty() { &d.model } else { &d.name };
@@ -69,13 +84,31 @@ fn show(state: &State) {
                 (false, true) => t("das Telefon möchte koppeln", "the phone wants to pair"),
                 _ => "",
             };
-            println!("    {} {} {}  {who}", t("Code", "code"), &d.code[..3], &d.code[3..]);
+            println!(
+                "    {} {} {}  {who}",
+                t("Code", "code"),
+                &d.code[..3],
+                &d.code[3..]
+            );
         }
         if let Some(level) = d.battery {
-            println!("    {} {level} %{}", t("Akku", "battery"), if d.charging { t(", lädt", ", charging") } else { "" });
+            println!(
+                "    {} {level} %{}",
+                t("Akku", "battery"),
+                if d.charging {
+                    t(", lädt", ", charging")
+                } else {
+                    ""
+                }
+            );
         }
         for n in &d.notifications {
-            println!("    [{}] {}: {}", n.app, n.title, n.text.lines().next().unwrap_or_default());
+            println!(
+                "    [{}] {}: {}",
+                n.app,
+                n.title,
+                n.text.lines().next().unwrap_or_default()
+            );
         }
         for tr in &d.transfers {
             let arrow = if tr.outgoing { "→" } else { "←" };
@@ -89,7 +122,12 @@ fn show(state: &State) {
     }
     for k in &state.known {
         if !state.devices.iter().any(|d| d.fingerprint == k.fingerprint) {
-            println!("{}  {}  {}", &k.fingerprint[..16.min(k.fingerprint.len())], k.name, t("gekoppelt, nicht angeschlossen", "paired, not connected"));
+            println!(
+                "{}  {}  {}",
+                &k.fingerprint[..16.min(k.fingerprint.len())],
+                k.name,
+                t("gekoppelt, nicht angeschlossen", "paired, not connected")
+            );
         }
     }
 }
@@ -99,21 +137,37 @@ fn phone(word: &str) -> Result<String, String> {
     if word != "-" {
         return Ok(word.to_owned());
     }
-    let state = ask(&Request::State).map_err(|e| e.to_string())?.state.unwrap_or_default();
+    let state = ask(&Request::State)
+        .map_err(|e| e.to_string())?
+        .state
+        .unwrap_or_default();
     let usable: Vec<&Device> = state.devices.iter().collect();
     match usable.as_slice() {
         [one] => Ok(one.serial.clone()),
-        _ => Err(t("„-“ geht nur mit genau einem Telefon.", "\"-\" needs exactly one phone.").to_owned()),
+        _ => Err(t(
+            "„-“ geht nur mit genau einem Telefon.",
+            "\"-\" needs exactly one phone.",
+        )
+        .to_owned()),
     }
 }
 
 fn request(args: &[String]) -> Result<Request, String> {
     let need = |i: usize| args.get(i).cloned().ok_or_else(|| usage().to_owned());
     Ok(match args[0].as_str() {
-        "pair" => Request::Pair { serial: phone(&need(1)?)? },
-        "unpair" => Request::Unpair { serial: phone(&need(1)?)? },
-        "forget" => Request::Forget { fingerprint: need(1)? },
-        "ring" => Request::Ring { serial: phone(&need(1)?)?, on: args.get(2).map(String::as_str) != Some("off") },
+        "pair" => Request::Pair {
+            serial: phone(&need(1)?)?,
+        },
+        "unpair" => Request::Unpair {
+            serial: phone(&need(1)?)?,
+        },
+        "forget" => Request::Forget {
+            fingerprint: need(1)?,
+        },
+        "ring" => Request::Ring {
+            serial: phone(&need(1)?)?,
+            on: args.get(2).map(String::as_str) != Some("off"),
+        },
         "send" => {
             let serial = phone(&need(1)?)?;
             need(2)?;
@@ -123,10 +177,21 @@ fn request(args: &[String]) -> Result<Request, String> {
                 .collect();
             Request::Send { serial, paths }
         }
-        "url" => Request::Url { serial: phone(&need(1)?)?, url: need(2)? },
-        "clip" => Request::Clipboard { serial: phone(&need(1)?)?, text: args[2..].join(" ") },
-        "install" => Request::Install { serial: phone(&need(1)?)? },
-        "set" => Request::Set { name: need(1)?, on: need(2)? == "on" },
+        "url" => Request::Url {
+            serial: phone(&need(1)?)?,
+            url: need(2)?,
+        },
+        "clip" => Request::Clipboard {
+            serial: phone(&need(1)?)?,
+            text: args[2..].join(" "),
+        },
+        "install" => Request::Install {
+            serial: phone(&need(1)?)?,
+        },
+        "set" => Request::Set {
+            name: need(1)?,
+            on: need(2)? == "on",
+        },
         _ => return Err(usage().to_owned()),
     })
 }
@@ -134,7 +199,13 @@ fn request(args: &[String]) -> Result<Request, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let down = |e: std::io::Error| {
-        eprintln!("starsyncctl: {} ({e})", t("der Dienst starsyncd antwortet nicht", "the service starsyncd does not answer"));
+        eprintln!(
+            "starsyncctl: {} ({e})",
+            t(
+                "der Dienst starsyncd antwortet nicht",
+                "the service starsyncd does not answer"
+            )
+        );
         ExitCode::from(2)
     };
     match args.first().map(String::as_str) {
@@ -155,7 +226,10 @@ fn main() -> ExitCode {
         },
         Some("json") => match ask(&Request::State) {
             Ok(r) => {
-                println!("{}", serde_json::to_string_pretty(&r.state.unwrap_or_default()).unwrap_or_default());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&r.state.unwrap_or_default()).unwrap_or_default()
+                );
                 ExitCode::SUCCESS
             }
             Err(e) => down(e),
@@ -168,19 +242,23 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => down(e),
         },
-        Some(_) => match request(&args) {
-            Err(text) => {
-                eprintln!("{text}");
-                ExitCode::from(2)
-            }
-            Ok(r) => match ask(&r) {
-                Ok(reply) if reply.ok => ExitCode::SUCCESS,
-                Ok(_) => {
-                    eprintln!("starsyncctl: {}", t("das ging nicht (Telefon nicht verbunden oder nicht gekoppelt?)", "that did not work (phone not connected or not paired?)"));
-                    ExitCode::FAILURE
+        Some(_) => {
+            match request(&args) {
+                Err(text) => {
+                    eprintln!("{text}");
+                    ExitCode::from(2)
                 }
-                Err(e) => down(e),
-            },
-        },
+                Ok(r) => {
+                    match ask(&r) {
+                        Ok(reply) if reply.ok => ExitCode::SUCCESS,
+                        Ok(_) => {
+                            eprintln!("starsyncctl: {}", t("das ging nicht (Telefon nicht verbunden oder nicht gekoppelt?)", "that did not work (phone not connected or not paired?)"));
+                            ExitCode::FAILURE
+                        }
+                        Err(e) => down(e),
+                    }
+                }
+            }
+        }
     }
 }

@@ -68,13 +68,22 @@ pub fn code(a: &str, b: &str) -> String {
 impl Identity {
     /// Reads the identity kept in `dir`, or makes one there.
     pub fn load_or_create(dir: &Path) -> io::Result<Self> {
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-        let (key_path, cert_path, id_path) = (dir.join("key.pem"), dir.join("certificate.pem"), dir.join("id"));
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(dir)?;
+        let (key_path, cert_path, id_path) = (
+            dir.join("key.pem"),
+            dir.join("certificate.pem"),
+            dir.join("id"),
+        );
         if !key_path.exists() || !cert_path.exists() {
             let key = rcgen::KeyPair::generate().map_err(other)?;
             let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).map_err(other)?;
             params.distinguished_name = rcgen::DistinguishedName::new();
-            params.distinguished_name.push(rcgen::DnType::CommonName, "StarSync");
+            params
+                .distinguished_name
+                .push(rcgen::DnType::CommonName, "StarSync");
             params.not_before = rcgen::date_time_ymd(2026, 1, 1);
             params.not_after = rcgen::date_time_ymd(2076, 1, 1);
             let cert = params.self_signed(&key).map_err(other)?;
@@ -160,7 +169,10 @@ impl Trusted {
 
     fn save(&self) -> io::Result<()> {
         let tmp = self.path.with_extension("new");
-        write_private(&tmp, &serde_json::to_vec_pretty(&self.phones).map_err(other)?)?;
+        write_private(
+            &tmp,
+            &serde_json::to_vec_pretty(&self.phones).map_err(other)?,
+        )?;
         fs::rename(tmp, &self.path)
     }
 }
@@ -185,9 +197,15 @@ mod tests {
         assert_eq!(first.id, again.id);
         assert_eq!(first.fingerprint().len(), 64);
         assert_eq!(first.id.len(), 32);
-        let mode = fs::metadata(dir.join("key.pem")).unwrap().permissions().mode();
+        let mode = fs::metadata(dir.join("key.pem"))
+            .unwrap()
+            .permissions()
+            .mode();
         assert_eq!(mode & 0o777, 0o600, "only the user may read the key");
-        assert_eq!(fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -213,9 +231,19 @@ mod tests {
         let path = dir.join("phones.json");
         let mut t = Trusted::load(&path);
         assert!(!t.has("abc"));
-        t.add("abc", Phone { name: "Telefon".into(), id: "1".into() }).unwrap();
+        t.add(
+            "abc",
+            Phone {
+                name: "Telefon".into(),
+                id: "1".into(),
+            },
+        )
+        .unwrap();
         assert!(Trusted::load(&path).has("abc"));
-        assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
         t.remove("abc").unwrap();
         assert!(!Trusted::load(&path).has("abc"));
         // A broken file means nobody is trusted, not a crash.

@@ -61,7 +61,12 @@ impl Arriving {
         let (part, file) = (0..10_000u32)
             .find_map(|n| {
                 let p = dir.join(format!(".{name}.{n}.teil"));
-                OpenOptions::new().write(true).create_new(true).open(&p).ok().map(|f| (p, f))
+                OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&p)
+                    .ok()
+                    .map(|f| (p, f))
             })
             .ok_or_else(|| io::Error::new(io::ErrorKind::AlreadyExists, "no free name"))?;
         Ok(Self {
@@ -78,7 +83,10 @@ impl Arriving {
     pub fn write(&mut self, data: &[u8]) -> io::Result<()> {
         let n = data.len() as u64;
         if self.left.is_some_and(|l| n > l) || self.taken + n > SIZE_LIMIT as u64 {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "longer than announced"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "longer than announced",
+            ));
         }
         if let Some(l) = &mut self.left {
             *l -= n;
@@ -98,7 +106,10 @@ impl Arriving {
         file.sync_all()?;
         drop(file);
         if self.left.is_some_and(|l| l != 0) {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "shorter than announced"));
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "shorter than announced",
+            ));
         }
         let sum = hex(&std::mem::take(&mut self.digest).finalize());
         if !sum.eq_ignore_ascii_case(sha256) {
@@ -140,7 +151,8 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("starsync-files-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("starsync-files-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -176,7 +188,10 @@ mod tests {
         assert_eq!(to, dir.join("foto (2).jpg"));
         assert_eq!(fs::read(&to).unwrap(), b"hallo");
         assert_eq!(fs::read(dir.join("foto.jpg")).unwrap(), b"schon da");
-        let names: Vec<_> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        let names: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
         assert_eq!(names.len(), 2, "nothing is left over: {names:?}");
         fs::remove_dir_all(dir).unwrap();
     }
@@ -201,7 +216,11 @@ mod tests {
         d.write(b"abc").unwrap();
         drop(d);
         assert!(Arriving::start(&dir, "e.bin", SIZE_LIMIT + 1).is_err());
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "everything is gone again");
+        assert_eq!(
+            fs::read_dir(&dir).unwrap().count(),
+            0,
+            "everything is gone again"
+        );
         // Without an announced size the checksum still decides.
         let mut f = Arriving::start(&dir, "f.txt", -1).unwrap();
         f.write(b"xyz").unwrap();

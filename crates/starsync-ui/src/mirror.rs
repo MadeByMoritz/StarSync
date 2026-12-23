@@ -12,9 +12,9 @@ use orbit_kit::{
     event::{KeyEvent, Keysym, MouseButton, ScrollDelta},
     geom::{Insets, Point, Rect, Size},
     layout::{CrossAlign, Flex, Wrap},
+    painter::Painter,
     theme::Rgba,
     tiny_skia::{IntSize, Pixmap},
-    painter::Painter,
     wayland::{video::VideoPlane, Error, Runtime, Window, WindowDesc},
     widget::{PaintCx, Response, Widget, WidgetEvent},
     widgets::{Button, Label, LabelStyle},
@@ -55,7 +55,12 @@ impl Shared {
         let scale = (self.rect.w / w as f32).min(self.rect.h / h as f32);
         let (vw, vh) = (w as f32 * scale, h as f32 * scale);
         Some((
-            Rect::new(self.rect.x + (self.rect.w - vw) / 2., self.rect.y + (self.rect.h - vh) / 2., vw, vh),
+            Rect::new(
+                self.rect.x + (self.rect.w - vw) / 2.,
+                self.rect.y + (self.rect.h - vh) / 2.,
+                vw,
+                vh,
+            ),
             scale,
         ))
     }
@@ -63,8 +68,12 @@ impl Shared {
     /// A point of the window as a point of the picture.
     fn to_picture(&self, pos: Point) -> Option<(u16, u16)> {
         let (r, scale) = self.picture_rect()?;
-        let x = ((pos.x - r.x) / scale).round().clamp(0., self.size.0 as f32 - 1.);
-        let y = ((pos.y - r.y) / scale).round().clamp(0., self.size.1 as f32 - 1.);
+        let x = ((pos.x - r.x) / scale)
+            .round()
+            .clamp(0., self.size.0 as f32 - 1.);
+        let y = ((pos.y - r.y) / scale)
+            .round()
+            .clamp(0., self.size.1 as f32 - 1.);
         Some((x as u16, y as u16))
     }
 }
@@ -113,7 +122,11 @@ impl PhoneView {
             s.send(wire::key(false, code, meta, 0));
             return Response::Handled;
         }
-        match e.text.as_deref().filter(|t| !t.is_empty() && !t.chars().any(char::is_control)) {
+        match e
+            .text
+            .as_deref()
+            .filter(|t| !t.is_empty() && !t.chars().any(char::is_control))
+        {
             Some(text) if !ctrl && !e.mods.alt => {
                 s.send(wire::text(text));
                 Response::Handled
@@ -173,16 +186,34 @@ impl Widget for PhoneView {
             WidgetEvent::PointerMove(pos) => {
                 let s = self.0.borrow();
                 if let (true, Some((x, y))) = (s.pressed, s.to_picture(pos)) {
-                    s.send(wire::touch(Touch::Move, 0, x, y, s.size.0 as u16, s.size.1 as u16));
+                    s.send(wire::touch(
+                        Touch::Move,
+                        0,
+                        x,
+                        y,
+                        s.size.0 as u16,
+                        s.size.1 as u16,
+                    ));
                 }
                 Response::Handled
             }
-            WidgetEvent::Release { pos, button: MouseButton::Left, .. } => {
+            WidgetEvent::Release {
+                pos,
+                button: MouseButton::Left,
+                ..
+            } => {
                 let mut s = self.0.borrow_mut();
                 if s.pressed {
                     s.pressed = false;
                     let (x, y) = s.to_picture(pos).unwrap_or_default();
-                    s.send(wire::touch(Touch::Up, 0, x, y, s.size.0 as u16, s.size.1 as u16));
+                    s.send(wire::touch(
+                        Touch::Up,
+                        0,
+                        x,
+                        y,
+                        s.size.0 as u16,
+                        s.size.1 as u16,
+                    ));
                 }
                 Response::Handled
             }
@@ -194,7 +225,14 @@ impl Widget for PhoneView {
                     ScrollDelta::Pixels { x, y } => (x * 2.5, -y * 2.5),
                 };
                 if let Some((x, y)) = s.to_picture(pos) {
-                    s.send(wire::scroll(x, y, s.size.0 as u16, s.size.1 as u16, dx as i16, dy as i16));
+                    s.send(wire::scroll(
+                        x,
+                        y,
+                        s.size.0 as u16,
+                        s.size.1 as u16,
+                        dx as i16,
+                        dy as i16,
+                    ));
                 }
                 Response::Handled
             }
@@ -248,14 +286,17 @@ impl Mirror {
         let rect = self.shared.borrow().rect;
         if let Some(plane) = &mut self.plane {
             plane.place(rect, p.width, p.height);
-            if plane.present(rt, (p.width, p.height), p.width as usize * 4, &p.data).is_some() {
+            if plane
+                .present(rt, (p.width, p.height), p.width as usize * 4, &p.data)
+                .is_some()
+            {
                 return;
             }
         }
         // No plane: the picture is painted like any other. It comes as
         // blue, green, red; the painter wants red first.
         let mut data = p.data;
-        for px in data.chunks_exact_mut(4) {
+        for px in data.as_chunks_mut::<4>().0 {
             px.swap(0, 2);
             px[3] = 255;
         }
@@ -275,11 +316,17 @@ fn build(app: &mut App, shared: &Rc<RefCell<Shared>>) -> (WidgetId, WidgetId, Ve
     app.update_props(view, |p| p.flex = 1.);
     let foot = app.add_child(
         root,
-        Flex::column().spacing(gap / 2.).padding(Insets::all(gap)).cross(CrossAlign::Stretch),
+        Flex::column()
+            .spacing(gap / 2.)
+            .padding(Insets::all(gap))
+            .cross(CrossAlign::Stretch),
     );
     let status = app.add_child(foot, Label::new(tr("Verbindet …")).style(LabelStyle::Dim));
     let bar = app.add_child(foot, Wrap::new().spacing(gap / 2.));
-    let buttons = TOOLS.iter().map(|(label, _)| app.add_child(bar, Button::new(tr(label)))).collect();
+    let buttons = TOOLS
+        .iter()
+        .map(|(label, _)| app.add_child(bar, Button::new(tr(label))))
+        .collect();
     app.set_root(root);
     (view, status, buttons)
 }
@@ -308,7 +355,11 @@ pub fn open(rt: &mut Runtime, serial: &str, name: &str, apk: PathBuf) -> Result<
         match msg {
             Msg::Started(control) => m.shared.borrow_mut().control = Some(control),
             Msg::Failed(why) => {
-                let text = format!("{} {}", tr("Die Übertragung kam nicht zustande:"), why.lines().next().unwrap_or_default());
+                let text = format!(
+                    "{} {}",
+                    tr("Die Übertragung kam nicht zustande:"),
+                    why.lines().next().unwrap_or_default()
+                );
                 m.say(rt, &text);
             }
             Msg::Mirror(Event::Info(i)) => {
@@ -337,20 +388,22 @@ pub fn open(rt: &mut Runtime, serial: &str, name: &str, apk: PathBuf) -> Result<
         }
     })?;
     let serial = serial.to_owned();
-    std::thread::spawn(move || match starsync_mirror::start(&serial, &apk, &Options::default()) {
-        Ok(session) => {
-            tx.send(Msg::Started(session.control.clone()));
-            while let Ok(e) = session.events.recv() {
-                let last = matches!(e, Event::Ended(_));
-                if !tx.send(Msg::Mirror(e)) || last {
-                    break;
+    std::thread::spawn(
+        move || match starsync_mirror::start(&serial, &apk, &Options::default()) {
+            Ok(session) => {
+                tx.send(Msg::Started(session.control.clone()));
+                while let Ok(e) = session.events.recv() {
+                    let last = matches!(e, Event::Ended(_));
+                    if !tx.send(Msg::Mirror(e)) || last {
+                        break;
+                    }
                 }
             }
-        }
-        Err(e) => {
-            tx.send(Msg::Failed(e.to_string()));
-        }
-    });
+            Err(e) => {
+                tx.send(Msg::Failed(e.to_string()));
+            }
+        },
+    );
     let for_buttons = shared.clone();
     rt.on_action(window, move |_, a: Action| {
         if a.kind == ActionKind::Clicked {

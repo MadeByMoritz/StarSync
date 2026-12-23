@@ -21,7 +21,10 @@ pub fn listen(hub: &Arc<Hub>) -> io::Result<()> {
     // A socket nobody answers on is a leftover; one that answers means the
     // service runs already.
     if UnixStream::connect(&path).is_ok() {
-        return Err(io::Error::new(io::ErrorKind::AddrInUse, "the service runs already"));
+        return Err(io::Error::new(
+            io::ErrorKind::AddrInUse,
+            "the service runs already",
+        ));
     }
     let _ = fs::remove_file(&path);
     let listener = UnixListener::bind(&path)?;
@@ -54,7 +57,14 @@ fn client(hub: &Arc<Hub>, stream: UnixStream) -> io::Result<()> {
         let request = match serde_json::from_str::<Request>(&line) {
             Ok(r) => r,
             Err(e) => {
-                write(&mut out, &Reply { ok: false, error: Some(e.to_string()), state: None })?;
+                write(
+                    &mut out,
+                    &Reply {
+                        ok: false,
+                        error: Some(e.to_string()),
+                        state: None,
+                    },
+                )?;
                 continue;
             }
         };
@@ -62,7 +72,14 @@ fn client(hub: &Arc<Hub>, stream: UnixStream) -> io::Result<()> {
             let (tx, rx) = mpsc::channel();
             hub.watch(tx);
             loop {
-                write(&mut out, &Reply { ok: true, error: None, state: Some(hub.state()) })?;
+                write(
+                    &mut out,
+                    &Reply {
+                        ok: true,
+                        error: None,
+                        state: Some(hub.state()),
+                    },
+                )?;
                 if rx.recv().is_err() {
                     return Ok(());
                 }
@@ -71,7 +88,14 @@ fn client(hub: &Arc<Hub>, stream: UnixStream) -> io::Result<()> {
             }
         }
         let ok = act(hub, request);
-        write(&mut out, &Reply { ok, error: None, state: Some(hub.state()) })?;
+        write(
+            &mut out,
+            &Reply {
+                ok,
+                error: None,
+                state: Some(hub.state()),
+            },
+        )?;
     }
     Ok(())
 }
@@ -96,21 +120,28 @@ fn act(hub: &Arc<Hub>, request: Request) -> bool {
             }
         }
         Request::Ring { serial, on } => hub.send(&serial, Message::Ring { on }),
-        Request::Send { serial, paths } => !paths.is_empty() && session::send_files(hub, &serial, paths),
+        Request::Send { serial, paths } => {
+            !paths.is_empty() && session::send_files(hub, &serial, paths)
+        }
         Request::Url { serial, url } => {
-            (url.starts_with("https://") || url.starts_with("http://")) && hub.send(&serial, Message::Url { url })
+            (url.starts_with("https://") || url.starts_with("http://"))
+                && hub.send(&serial, Message::Url { url })
         }
         Request::Clipboard { serial, text } => {
             text.len() <= CLIPBOARD_LIMIT && hub.send(&serial, Message::Clipboard { text })
         }
         Request::Dismiss { serial, key } => hub.send(&serial, Message::Dismiss { key }),
         Request::Install { serial } => {
-            let missing = lock(&hub.devices).get(&serial).is_some_and(|d| d.state.status == Status::NoApp);
+            let missing = lock(&hub.devices)
+                .get(&serial)
+                .is_some_and(|d| d.state.status == Status::NoApp);
             match (&hub.apk, missing) {
                 (Some(apk), true) => {
                     hub.with(&serial, |d| d.state.status = Status::Starting);
                     let done = adb::install(&serial, apk).is_ok();
-                    hub.with(&serial, |d| d.state.status = if done { Status::Offline } else { Status::NoApp });
+                    hub.with(&serial, |d| {
+                        d.state.status = if done { Status::Offline } else { Status::NoApp }
+                    });
                     done
                 }
                 _ => false,

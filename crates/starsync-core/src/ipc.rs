@@ -16,23 +16,49 @@ pub enum Request {
     /// The state now and again after every change, until the line closes.
     Watch,
     /// The user wants this phone, or agrees to its request.
-    Pair { serial: String },
+    Pair {
+        serial: String,
+    },
     /// Ends the trust with a connected phone.
-    Unpair { serial: String },
+    Unpair {
+        serial: String,
+    },
     /// Ends the trust with a phone that is not connected.
-    Forget { fingerprint: String },
-    Ring { serial: String, on: bool },
+    Forget {
+        fingerprint: String,
+    },
+    Ring {
+        serial: String,
+        on: bool,
+    },
     /// Sends files to the phone.
-    Send { serial: String, paths: Vec<PathBuf> },
-    Url { serial: String, url: String },
+    Send {
+        serial: String,
+        paths: Vec<PathBuf>,
+    },
+    Url {
+        serial: String,
+        url: String,
+    },
     /// Sends text to the clipboard of the phone.
-    Clipboard { serial: String, text: String },
+    Clipboard {
+        serial: String,
+        text: String,
+    },
     /// Puts the app on a phone that does not have it.
-    Install { serial: String },
+    Install {
+        serial: String,
+    },
     /// Removes a notification on the phone.
-    Dismiss { serial: String, key: String },
+    Dismiss {
+        serial: String,
+        key: String,
+    },
     /// Switches a part of StarSync on or off.
-    Set { name: String, on: bool },
+    Set {
+        name: String,
+        on: bool,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -135,13 +161,15 @@ pub struct Reply {
 
 /// Where the service listens.
 pub fn socket_path() -> PathBuf {
-    std::env::var_os("STARSYNC_SOCKET").map(PathBuf::from).unwrap_or_else(|| {
-        let run = std::env::var_os("XDG_RUNTIME_DIR")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .unwrap_or_else(std::env::temp_dir);
-        run.join("starsync.sock")
-    })
+    std::env::var_os("STARSYNC_SOCKET")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            let run = std::env::var_os("XDG_RUNTIME_DIR")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(std::env::temp_dir);
+            run.join("starsync.sock")
+        })
 }
 
 /// Asks the service once.
@@ -160,7 +188,8 @@ pub fn watch(mut each: impl FnMut(State) -> bool) -> io::Result<()> {
     let mut stream = UnixStream::connect(socket_path())?;
     stream.write_all(b"{\"cmd\":\"watch\"}\n")?;
     for line in BufReader::new(stream).lines() {
-        let reply: Reply = serde_json::from_str(&line?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        let reply: Reply = serde_json::from_str(&line?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
         if let Some(state) = reply.state {
             if !each(state) {
                 break;
@@ -176,8 +205,14 @@ mod tests {
 
     #[test]
     fn requests_are_plain_lines() {
-        let r = Request::Ring { serial: "abc".into(), on: true };
-        assert_eq!(serde_json::to_string(&r).unwrap(), r#"{"cmd":"ring","serial":"abc","on":true}"#);
+        let r = Request::Ring {
+            serial: "abc".into(),
+            on: true,
+        };
+        assert_eq!(
+            serde_json::to_string(&r).unwrap(),
+            r#"{"cmd":"ring","serial":"abc","on":true}"#
+        );
         let back: Request = serde_json::from_str(r#"{"cmd":"state"}"#).unwrap();
         assert_eq!(back, Request::State);
         assert!(serde_json::from_str::<Request>(r#"{"cmd":"format_disk"}"#).is_err());

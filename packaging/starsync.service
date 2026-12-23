@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-MOL-1.0
+[Unit]
+Description=StarSync, the connection to Android phones
+Documentation=man:starsyncd(1)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/starsyncd
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

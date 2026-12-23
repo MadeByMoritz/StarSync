@@ -20,7 +20,9 @@ pub struct Notes {
 
 /// The body is shown with markup by most services.
 fn plain(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 impl Notes {
@@ -34,16 +36,38 @@ impl Notes {
     }
 
     fn notify(&self, app: &str, old: u32, icon: &str, title: &str, body: &str) -> Option<u32> {
-        let hints: HashMap<&str, Variant<'_>> = HashMap::from([("desktop-entry", Variant::from("pinkstaros-starsync"))]);
-        let args = (app, old, icon, title, plain(body), Vec::<&str>::new(), hints, -1i32);
+        let hints: HashMap<&str, Variant<'_>> =
+            HashMap::from([("desktop-entry", Variant::from("pinkstaros-starsync"))]);
+        let args = (
+            app,
+            old,
+            icon,
+            title,
+            plain(body),
+            Vec::<&str>::new(),
+            hints,
+            -1i32,
+        );
         zbus::block_on(async {
-            let reply = self.conn.call_method(Some(NAME), PATH, Some(NAME), "Notify", &args).await.ok()?;
+            let reply = self
+                .conn
+                .call_method(Some(NAME), PATH, Some(NAME), "Notify", &args)
+                .await
+                .ok()?;
             reply.body().deserialize::<u32>().ok()
         })
     }
 
     /// Shows a notification of a phone, or replaces the one with its key.
-    pub fn show(&self, device: &str, key: &str, app: &str, title: &str, text: &str, icon: Option<&Path>) {
+    pub fn show(
+        &self,
+        device: &str,
+        key: &str,
+        app: &str,
+        title: &str,
+        text: &str,
+        icon: Option<&Path>,
+    ) {
         let at = (device.to_owned(), key.to_owned());
         let old = self.lock().get(&at).copied().unwrap_or(0);
         let icon = icon.and_then(Path::to_str).unwrap_or("phone");
@@ -61,13 +85,24 @@ impl Notes {
     pub fn close(&self, device: &str, key: &str) {
         let id = self.lock().remove(&(device.to_owned(), key.to_owned()));
         if let Some(id) = id {
-            let _ = zbus::block_on(self.conn.call_method(Some(NAME), PATH, Some(NAME), "CloseNotification", &id));
+            let _ = zbus::block_on(self.conn.call_method(
+                Some(NAME),
+                PATH,
+                Some(NAME),
+                "CloseNotification",
+                &id,
+            ));
         }
     }
 
     /// Takes back everything of a phone that is gone.
     pub fn close_all(&self, device: &str) {
-        let keys: Vec<String> = self.lock().keys().filter(|(d, _)| d == device).map(|(_, k)| k.clone()).collect();
+        let keys: Vec<String> = self
+            .lock()
+            .keys()
+            .filter(|(d, _)| d == device)
+            .map(|(_, k)| k.clone())
+            .collect();
         for key in keys {
             self.close(device, &key);
         }
@@ -88,11 +123,14 @@ impl Notes {
         else {
             return;
         };
-        let Ok(mut stream) = zbus::block_on(MessageStream::for_match_rule(rule, &self.conn, None)) else {
+        let Ok(mut stream) = zbus::block_on(MessageStream::for_match_rule(rule, &self.conn, None))
+        else {
             return;
         };
         loop {
-            let next = zbus::block_on(std::future::poll_fn(|cx| std::pin::Pin::new(&mut stream).poll_next(cx)));
+            let next = zbus::block_on(std::future::poll_fn(|cx| {
+                std::pin::Pin::new(&mut stream).poll_next(cx)
+            }));
             let Some(Ok(message)) = next else {
                 return;
             };
@@ -101,7 +139,10 @@ impl Notes {
             };
             let at = {
                 let mut shown = self.lock();
-                let at = shown.iter().find(|(_, v)| **v == id).map(|(k, _)| k.clone());
+                let at = shown
+                    .iter()
+                    .find(|(_, v)| **v == id)
+                    .map(|(k, _)| k.clone());
                 if let Some(k) = &at {
                     shown.remove(k);
                 }
@@ -120,6 +161,9 @@ impl Notes {
 mod tests {
     #[test]
     fn markup_is_shown_as_text() {
-        assert_eq!(super::plain("a < b & <b>c</b>"), "a &lt; b &amp; &lt;b&gt;c&lt;/b&gt;");
+        assert_eq!(
+            super::plain("a < b & <b>c</b>"),
+            "a &lt; b &amp; &lt;b&gt;c&lt;/b&gt;"
+        );
     }
 }

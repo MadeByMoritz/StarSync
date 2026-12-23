@@ -14,16 +14,20 @@ fn main() -> std::io::Result<()> {
     let dir = args.next().expect("directory");
     let identity = Identity::load_or_create(std::path::Path::new(&dir))?;
     let (link, mut incoming) = connect(&identity, TcpStream::connect(("127.0.0.1", port))?)?;
-    println!("phone {} code {}", link.peer, code(&identity.fingerprint(), &link.peer));
+    println!(
+        "phone {} code {}",
+        link.peer,
+        code(&identity.fingerprint(), &link.peer)
+    );
     link.send(&Frame::Message(Message::Hello {
         v: VERSION,
         id: identity.id.clone(),
         name: identity.name.clone(),
         kind: "desktop".into(),
     }))?;
-    println!("{:?}", incoming.next()?);
+    println!("{:?}", incoming.frame()?);
     link.send(&Frame::Message(Message::Ping))?;
-    println!("{:?}", incoming.next()?);
+    println!("{:?}", incoming.frame()?);
     link.close();
     Ok(())
 }

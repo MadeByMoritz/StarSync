@@ -39,7 +39,11 @@ pub fn parse_devices(text: &str) -> Vec<Listed> {
                 .find_map(|w| w.strip_prefix("model:"))
                 .unwrap_or_default()
                 .replace('_', " ");
-            Some(Listed { serial, state, model })
+            Some(Listed {
+                serial,
+                state,
+                model,
+            })
         })
         .collect()
 }
@@ -58,7 +62,11 @@ where
         c.arg("-s").arg(s);
     }
     c.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
-    c.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
+    c.stdin(if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
     let mut child = c.spawn()?;
     if let (Some(bytes), Some(mut stdin)) = (input, child.stdin.take()) {
         stdin.write_all(bytes)?;
@@ -93,22 +101,40 @@ pub fn shell(serial: &str, command: &str) -> io::Result<String> {
 /// Opens a port on this computer that leads to a local socket of the
 /// device, and returns the port.
 pub fn forward(serial: &str, socket: &str) -> io::Result<u16> {
-    let out = run(Some(serial), ["forward", "tcp:0", &format!("localabstract:{socket}")], None)?;
+    let out = run(
+        Some(serial),
+        ["forward", "tcp:0", &format!("localabstract:{socket}")],
+        None,
+    )?;
     out.trim()
         .parse()
         .map_err(|_| io::Error::other(format!("adb forward said {out:?}")))
 }
 
 pub fn unforward(serial: &str, port: u16) {
-    let _ = run(Some(serial), ["forward", "--remove", &format!("tcp:{port}")], None);
+    let _ = run(
+        Some(serial),
+        ["forward", "--remove", &format!("tcp:{port}")],
+        None,
+    );
 }
 
 pub fn install(serial: &str, apk: &Path) -> io::Result<()> {
-    run(Some(serial), [OsStr::new("install"), OsStr::new("-r"), apk.as_os_str()], None).map(drop)
+    run(
+        Some(serial),
+        [OsStr::new("install"), OsStr::new("-r"), apk.as_os_str()],
+        None,
+    )
+    .map(drop)
 }
 
 pub fn push(serial: &str, from: &Path, to: &str) -> io::Result<()> {
-    run(Some(serial), [OsStr::new("push"), from.as_os_str(), OsStr::new(to)], None).map(drop)
+    run(
+        Some(serial),
+        [OsStr::new("push"), from.as_os_str(), OsStr::new(to)],
+        None,
+    )
+    .map(drop)
 }
 
 /// Starts a command on the device that keeps running; its input and

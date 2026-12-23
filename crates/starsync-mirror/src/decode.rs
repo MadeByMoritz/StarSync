@@ -37,9 +37,24 @@ impl Decoder {
         let mut child = Command::new(program())
             // No "-fflags nobuffer": with it ffmpeg 7 gives no picture at
             // all for a bare H.264 stream.
-            .args(["-loglevel", "error", "-probesize", "32", "-analyzeduration", "0"])
+            .args([
+                "-loglevel",
+                "error",
+                "-probesize",
+                "32",
+                "-analyzeduration",
+                "0",
+            ])
             .args(["-flags", "low_delay", "-f", "h264", "-i", "pipe:0"])
-            .args(["-f", "rawvideo", "-pix_fmt", "bgra", "-fps_mode", "passthrough", "pipe:1"])
+            .args([
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "bgra",
+                "-fps_mode",
+                "passthrough",
+                "pipe:1",
+            ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -50,7 +65,15 @@ impl Decoder {
             let size = width as usize * height as usize * 4;
             loop {
                 let mut data = vec![0u8; size];
-                if output.read_exact(&mut data).is_err() || to.send(wrap(Picture { width, height, data })).is_err() {
+                if output.read_exact(&mut data).is_err()
+                    || to
+                        .send(wrap(Picture {
+                            width,
+                            height,
+                            data,
+                        }))
+                        .is_err()
+                {
                     return;
                 }
             }

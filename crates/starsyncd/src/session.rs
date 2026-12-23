@@ -48,7 +48,10 @@ pub fn serve(hub: &Arc<Hub>, serial: &str) -> io::Result<()> {
         return Ok(());
     }
     hub.with(serial, |d| d.state.status = Status::Starting);
-    let _ = adb::shell(serial, &format!("am start-foreground-service -n {PACKAGE}/.SyncService"));
+    let _ = adb::shell(
+        serial,
+        &format!("am start-foreground-service -n {PACKAGE}/.SyncService"),
+    );
     let port = adb::forward(serial, "starsync")?;
     let result = talk(hub, serial, port);
     adb::unforward(serial, port);
@@ -97,7 +100,7 @@ fn talk(hub: &Arc<Hub>, serial: &str, port: u16) -> io::Result<()> {
         name: hub.identity.name.clone(),
         kind: "desktop".into(),
     }))?;
-    let Frame::Message(Message::Hello { v, id, name, .. }) = incoming.next()? else {
+    let Frame::Message(Message::Hello { v, id, name, .. }) = incoming.frame()? else {
         return Err(bad("no greeting"));
     };
     if v != VERSION {
@@ -118,9 +121,12 @@ fn talk(hub: &Arc<Hub>, serial: &str, port: u16) -> io::Result<()> {
         link.send(&Frame::Message(Message::Pair))?;
     }
     let mut arriving: HashMap<u32, Arriving> = HashMap::new();
-    let phone = Phone { name: clip(&name, 80), id };
+    let phone = Phone {
+        name: clip(&name, 80),
+        id,
+    };
     loop {
-        match incoming.next()? {
+        match incoming.frame()? {
             Frame::Message(m) => hear(hub, serial, &link, &phone, m, &mut arriving)?,
             Frame::Chunk { transfer, data } => {
                 let Some(a) = arriving.get_mut(&transfer) else {
@@ -129,7 +135,10 @@ fn talk(hub: &Arc<Hub>, serial: &str, port: u16) -> io::Result<()> {
                 if a.write(&data).is_err() {
                     arriving.remove(&transfer);
                     progress(hub, serial, false, transfer, 0, Some(false));
-                    link.send(&Frame::Message(Message::FileErr { id: transfer, why: "write".into() }))?;
+                    link.send(&Frame::Message(Message::FileErr {
+                        id: transfer,
+                        why: "write".into(),
+                    }))?;
                 } else {
                     progress(hub, serial, false, transfer, data.len() as u64, None);
                 }
@@ -202,7 +211,10 @@ fn hear(
                         t("Code", "Code"),
                         &code[..3.min(code.len())],
                         &code[3.min(code.len())..],
-                        t("In StarSync bestätigen, wenn das Telefon denselben zeigt.", "Confirm in StarSync if the phone shows the same.")
+                        t(
+                            "In StarSync bestätigen, wenn das Telefon denselben zeigt.",
+                            "Confirm in StarSync if the phone shows the same."
+                        )
                     ),
                 );
             }
@@ -235,16 +247,38 @@ fn hear(
             d.state.battery = Some(level.min(100));
             d.state.charging = charging;
         }),
-        Message::Notification { key, package, app, title, text, icon, .. } if settings.notifications => {
-            let (key, app, title, text) = (clip(&key, 300), clip(&app, 100), clip(&title, 300), clip(&text, 4000));
+        Message::Notification {
+            key,
+            package,
+            app,
+            title,
+            text,
+            icon,
+            ..
+        } if settings.notifications => {
+            let (key, app, title, text) = (
+                clip(&key, 300),
+                clip(&app, 100),
+                clip(&title, 300),
+                clip(&text, 4000),
+            );
             let icon = icon.and_then(|b| save_icon(&hub.cache, &package, &b));
             if let Some(n) = &hub.notes {
-                let head = if title.is_empty() { app.clone() } else { title.clone() };
+                let head = if title.is_empty() {
+                    app.clone()
+                } else {
+                    title.clone()
+                };
                 n.show(serial, &key, &app, &head, &text, icon.as_deref());
             }
             hub.with(serial, |d| {
                 d.state.notifications.retain(|n| n.key != key);
-                d.state.notifications.push(Note { key, app, title, text });
+                d.state.notifications.push(Note {
+                    key,
+                    app,
+                    title,
+                    text,
+                });
                 if d.state.notifications.len() > NOTES {
                     d.state.notifications.remove(0);
                 }
@@ -273,7 +307,10 @@ fn hear(
                     arriving.insert(id, a);
                     begin(hub, serial, false, id, &name, size);
                 }
-                _ => link.send(&Frame::Message(Message::FileErr { id, why: "refused".into() }))?,
+                _ => link.send(&Frame::Message(Message::FileErr {
+                    id,
+                    why: "refused".into(),
+                }))?,
             }
         }
         Message::FileEnd { id, sha256 } => {
@@ -283,16 +320,25 @@ fn hear(
                         progress(hub, serial, false, id, 0, Some(true));
                         link.send(&Frame::Message(Message::FileOk { id }))?;
                         if let Some(n) = &hub.notes {
-                            let name = path.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+                            let name = path
+                                .file_name()
+                                .map(|f| f.to_string_lossy().into_owned())
+                                .unwrap_or_default();
                             n.say(
                                 &format!("{} {}", t("Datei von", "File from"), phone.name),
-                                &format!("{name}\n{}", path.parent().unwrap_or(Path::new("/")).display()),
+                                &format!(
+                                    "{name}\n{}",
+                                    path.parent().unwrap_or(Path::new("/")).display()
+                                ),
                             );
                         }
                     }
                     Err(_) => {
                         progress(hub, serial, false, id, 0, Some(false));
-                        link.send(&Frame::Message(Message::FileErr { id, why: "checksum".into() }))?;
+                        link.send(&Frame::Message(Message::FileErr {
+                            id,
+                            why: "checksum".into(),
+                        }))?;
                     }
                 }
             }
@@ -371,7 +417,10 @@ pub fn send_files(hub: &Arc<Hub>, serial: &str, paths: Vec<PathBuf>) -> bool {
                 d.next_transfer += 1;
                 d.next_transfer
             };
-            let name = path.file_name().map(|f| safe_name(&f.to_string_lossy())).unwrap_or_default();
+            let name = path
+                .file_name()
+                .map(|f| safe_name(&f.to_string_lossy()))
+                .unwrap_or_default();
             if send_one(&hub, &serial, &link, id, &path, &name).is_err() {
                 progress(&hub, &serial, true, id, 0, Some(false));
                 let _ = link.send(&Frame::Message(Message::FileCancel { id }));
@@ -381,7 +430,14 @@ pub fn send_files(hub: &Arc<Hub>, serial: &str, paths: Vec<PathBuf>) -> bool {
     true
 }
 
-fn send_one(hub: &Hub, serial: &str, link: &Link, id: u32, path: &Path, name: &str) -> io::Result<()> {
+fn send_one(
+    hub: &Hub,
+    serial: &str,
+    link: &Link,
+    id: u32,
+    path: &Path,
+    name: &str,
+) -> io::Result<()> {
     let mut file = File::open(path)?;
     let meta = file.metadata()?;
     if !meta.is_file() {
@@ -390,7 +446,11 @@ fn send_one(hub: &Hub, serial: &str, link: &Link, id: u32, path: &Path, name: &s
     }
     let size = i64::try_from(meta.len()).map_err(|_| bad("size"))?;
     begin(hub, serial, true, id, name, size);
-    link.send(&Frame::Message(Message::File { id, name: name.to_owned(), size }))?;
+    link.send(&Frame::Message(Message::File {
+        id,
+        name: name.to_owned(),
+        size,
+    }))?;
     let mut digest = Sha256::new();
     let mut buffer = vec![0u8; CHUNK_DATA];
     let mut left = meta.len();
@@ -401,11 +461,17 @@ fn send_one(hub: &Hub, serial: &str, link: &Link, id: u32, path: &Path, name: &s
         }
         let n = n.min(left as usize);
         digest.update(&buffer[..n]);
-        link.send(&Frame::Chunk { transfer: id, data: buffer[..n].to_vec() })?;
+        link.send(&Frame::Chunk {
+            transfer: id,
+            data: buffer[..n].to_vec(),
+        })?;
         left -= n as u64;
         progress(hub, serial, true, id, n as u64, None);
     }
-    link.send(&Frame::Message(Message::FileEnd { id, sha256: checksum(digest) }))
+    link.send(&Frame::Message(Message::FileEnd {
+        id,
+        sha256: checksum(digest),
+    }))
 }
 
 /// What the user asked for about pairing.
@@ -421,7 +487,13 @@ pub fn pair(hub: &Hub, serial: &str) -> bool {
         both = d.state.offered;
         name = d.state.name.clone();
     });
-    let _ = lock(&hub.trusted).add(&link.peer, Phone { name, id: String::new() });
+    let _ = lock(&hub.trusted).add(
+        &link.peer,
+        Phone {
+            name,
+            id: String::new(),
+        },
+    );
     let mut sent = link.send(&Frame::Message(Message::Pair)).is_ok();
     if both {
         sent &= link.send(&Frame::Message(Message::Sync)).is_ok();
@@ -470,7 +542,10 @@ mod tests {
         assert_eq!(a.parent().unwrap(), dir.join("icons"));
         assert_eq!(save_icon(&dir, "../../evil", png).unwrap(), a);
         assert!(save_icon(&dir, "p", "aGFsbG8=").is_none(), "not a PNG");
-        assert!(save_icon(&dir, "p", &"A".repeat(60_000)).is_none(), "too large");
+        assert!(
+            save_icon(&dir, "p", &"A".repeat(60_000)).is_none(),
+            "too large"
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 }

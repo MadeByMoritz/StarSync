@@ -37,7 +37,12 @@ impl ServerCertVerifier for Anyone {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls12_signature(message, cert, dss, &self.0.signature_verification_algorithms)
+        rustls::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
     }
 
     fn verify_tls13_signature(
@@ -46,7 +51,12 @@ impl ServerCertVerifier for Anyone {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.0.signature_verification_algorithms)
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -100,7 +110,12 @@ pub fn connect(identity: &Identity, mut sock: TcpStream) -> io::Result<(Arc<Link
         .peer_certificates()
         .and_then(|c| c.first())
         .map(|c| fingerprint(c.as_ref()))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the phone showed no certificate"))?;
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "the phone showed no certificate",
+            )
+        })?;
     let link = Arc::new(Link {
         conn: Mutex::new(conn),
         out: Mutex::new(sock.try_clone()?),
@@ -148,7 +163,7 @@ impl Link {
 
 impl Incoming {
     /// The next frame; an error when the connection is over.
-    pub fn next(&mut self) -> io::Result<Frame> {
+    pub fn frame(&mut self) -> io::Result<Frame> {
         let mut raw = [0u8; 16 * 1024];
         loop {
             if let Some(frame) = Frame::take(&mut self.buffer)? {
@@ -162,17 +177,19 @@ impl Incoming {
             {
                 let mut conn = lock(&self.link.conn);
                 let mut rest = &raw[..n];
+                let mut plain = [0u8; 16 * 1024];
                 while !rest.is_empty() {
                     conn.read_tls(&mut rest)?;
                     conn.process_new_packets().map_err(tls)?;
-                }
-                let mut plain = [0u8; 16 * 1024];
-                loop {
-                    match conn.reader().read(&mut plain) {
-                        Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
-                        Ok(k) => self.buffer.extend_from_slice(&plain[..k]),
-                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                        Err(e) => return Err(e),
+                    // Taken out after every step: TLS holds only so much
+                    // decrypted data and refuses more while it is full.
+                    loop {
+                        match conn.reader().read(&mut plain) {
+                            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                            Ok(k) => self.buffer.extend_from_slice(&plain[..k]),
+                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                            Err(e) => return Err(e),
+                        }
                     }
                 }
                 answer = conn.wants_write();
@@ -182,5 +199,172 @@ impl Incoming {
                 self.link.flush(&mut out)?;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::proto::Message;
+    use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
+    use rustls::{DistinguishedName, ServerConfig, ServerConnection, StreamOwned};
+    use std::net::TcpListener;
+    use std::thread;
+
+    /// Like the phone: asks for a certificate and lets every one pass.
+    #[derive(Debug)]
+    struct AnyClient(Arc<CryptoProvider>);
+
+    impl ClientCertVerifier for AnyClient {
+        fn root_hint_subjects(&self) -> &[DistinguishedName] {
+            &[]
+        }
+
+        fn verify_client_cert(
+            &self,
+            _end_entity: &CertificateDer<'_>,
+            _intermediates: &[CertificateDer<'_>],
+            _now: UnixTime,
+        ) -> Result<ClientCertVerified, rustls::Error> {
+            Ok(ClientCertVerified::assertion())
+        }
+
+        fn verify_tls12_signature(
+            &self,
+            m: &[u8],
+            c: &CertificateDer<'_>,
+            d: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            rustls::crypto::verify_tls12_signature(
+                m,
+                c,
+                d,
+                &self.0.signature_verification_algorithms,
+            )
+        }
+
+        fn verify_tls13_signature(
+            &self,
+            m: &[u8],
+            c: &CertificateDer<'_>,
+            d: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            rustls::crypto::verify_tls13_signature(
+                m,
+                c,
+                d,
+                &self.0.signature_verification_algorithms,
+            )
+        }
+
+        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+            self.0.signature_verification_algorithms.supported_schemes()
+        }
+    }
+
+    fn identity(name: &str) -> Identity {
+        let dir = std::env::temp_dir().join(format!("starsync-link-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let id = Identity::load_or_create(&dir).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        id
+    }
+
+    /// A phone made of the same parts: answers every clipboard text in
+    /// capitals and sends one large file piece of its own accord.
+    fn phone(listener: TcpListener, me: Identity) -> thread::JoinHandle<String> {
+        thread::spawn(move || {
+            let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+            let config = ServerConfig::builder_with_provider(provider.clone())
+                .with_protocol_versions(&[&rustls::version::TLS13])
+                .unwrap()
+                .with_client_cert_verifier(Arc::new(AnyClient(provider)))
+                .with_single_cert(
+                    vec![CertificateDer::from(me.certificate.clone())],
+                    PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(me.key.clone())),
+                )
+                .unwrap();
+            let (sock, _) = listener.accept().unwrap();
+            let mut tls = StreamOwned::new(ServerConnection::new(Arc::new(config)).unwrap(), sock);
+            Frame::Chunk {
+                transfer: 9,
+                data: vec![7; 60_000],
+            }
+            .write(&mut tls)
+            .unwrap();
+            let mut seen = 0;
+            loop {
+                match Frame::read(&mut tls) {
+                    Ok(Frame::Message(Message::Clipboard { text })) => {
+                        seen += 1;
+                        Frame::Message(Message::Clipboard {
+                            text: text.to_uppercase(),
+                        })
+                        .write(&mut tls)
+                        .unwrap();
+                    }
+                    Ok(_) => {}
+                    Err(_) => break,
+                }
+            }
+            assert_eq!(seen, 40);
+            let peer = tls.conn.peer_certificates().unwrap()[0].as_ref().to_vec();
+            fingerprint(&peer)
+        })
+    }
+
+    #[test]
+    fn both_sides_know_each_other_and_frames_cross_from_several_threads() {
+        let (computer, telephone) = (identity("computer"), identity("phone"));
+        let expected_phone = telephone.fingerprint();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let phone = phone(listener, telephone);
+        let (link, mut incoming) =
+            connect(&computer, TcpStream::connect(("127.0.0.1", port)).unwrap()).unwrap();
+        assert_eq!(
+            link.peer, expected_phone,
+            "the computer sees the certificate of the phone"
+        );
+        // Four threads send at once while this one receives.
+        let senders: Vec<_> = (0..4)
+            .map(|t| {
+                let link = link.clone();
+                thread::spawn(move || {
+                    for i in 0..10 {
+                        link.send(&Frame::Message(Message::Clipboard {
+                            text: format!("t{t}-{i}-{}", "x".repeat(3000)),
+                        }))
+                        .unwrap();
+                    }
+                })
+            })
+            .collect();
+        let mut answers = 0;
+        let mut chunk = false;
+        while answers < 40 {
+            match incoming.frame().unwrap() {
+                Frame::Message(Message::Clipboard { text }) => {
+                    assert!(text.starts_with('T') && text.ends_with("XXX"));
+                    answers += 1;
+                }
+                Frame::Chunk { transfer: 9, data } => {
+                    assert_eq!(data, vec![7; 60_000]);
+                    chunk = true;
+                }
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        assert!(chunk);
+        for s in senders {
+            s.join().unwrap();
+        }
+        link.close();
+        assert!(incoming.frame().is_err(), "closed is closed");
+        assert_eq!(
+            phone.join().unwrap(),
+            computer.fingerprint(),
+            "the phone sees the certificate of the computer"
+        );
     }
 }

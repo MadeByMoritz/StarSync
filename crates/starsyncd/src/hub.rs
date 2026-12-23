@@ -51,7 +51,9 @@ pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn home() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/"))
 }
 
 fn xdg(var: &str, fallback: &str) -> PathBuf {
@@ -66,12 +68,17 @@ fn downloads() -> PathBuf {
     let config = xdg("XDG_CONFIG_HOME", ".config").join("user-dirs.dirs");
     let named = fs::read_to_string(config).ok().and_then(|text| {
         text.lines().find_map(|l| {
-            let value = l.trim().strip_prefix("XDG_DOWNLOAD_DIR=")?.trim_matches('"');
+            let value = l
+                .trim()
+                .strip_prefix("XDG_DOWNLOAD_DIR=")?
+                .trim_matches('"');
             let path = value.replace("$HOME", &home().to_string_lossy());
             path.starts_with('/').then(|| PathBuf::from(path))
         })
     });
-    named.unwrap_or_else(|| home().join("Downloads")).join("StarSync")
+    named
+        .unwrap_or_else(|| home().join("Downloads"))
+        .join("StarSync")
 }
 
 impl Hub {
@@ -107,7 +114,10 @@ impl Hub {
     pub fn state(&self) -> State {
         State {
             adb: self.adb,
-            devices: lock(&self.devices).values().map(|d| d.state.clone()).collect(),
+            devices: lock(&self.devices)
+                .values()
+                .map(|d| d.state.clone())
+                .collect(),
             known: lock(&self.trusted)
                 .all()
                 .iter()
@@ -145,11 +155,14 @@ impl Hub {
     pub fn paired_link(&self, serial: &str) -> Option<Arc<Link>> {
         let devices = lock(&self.devices);
         let d = devices.get(serial)?;
-        (d.state.wanted && d.state.offered).then(|| d.link.clone()).flatten()
+        (d.state.wanted && d.state.offered)
+            .then(|| d.link.clone())
+            .flatten()
     }
 
     pub fn send(&self, serial: &str, message: Message) -> bool {
-        self.paired_link(serial).is_some_and(|l| l.send(&Frame::Message(message)).is_ok())
+        self.paired_link(serial)
+            .is_some_and(|l| l.send(&Frame::Message(message)).is_ok())
     }
 
     pub fn set(&self, name: &str, on: bool) -> bool {
@@ -164,7 +177,10 @@ impl Hub {
             if let Some(dir) = self.settings_file.parent() {
                 let _ = fs::create_dir_all(dir);
             }
-            let _ = fs::write(&self.settings_file, serde_json::to_vec_pretty(&*s).unwrap_or_default());
+            let _ = fs::write(
+                &self.settings_file,
+                serde_json::to_vec_pretty(&*s).unwrap_or_default(),
+            );
         }
         self.changed();
         true

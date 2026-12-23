@@ -49,7 +49,9 @@ fn app_file() -> PathBuf {
 
 fn status_text(d: &Device) -> String {
     match d.status {
-        Status::Unauthorized => tr("Am Telefon USB-Debugging für diesen Rechner zulassen.").to_owned(),
+        Status::Unauthorized => {
+            tr("Am Telefon USB-Debugging für diesen Rechner zulassen.").to_owned()
+        }
         Status::Offline => tr("Nicht verbunden").to_owned(),
         Status::NoApp => tr("Die App von StarSync ist nicht auf dem Telefon.").to_owned(),
         Status::Starting => tr("Verbindet …").to_owned(),
@@ -59,7 +61,12 @@ fn status_text(d: &Device) -> String {
             _ => tr("Noch nicht gekoppelt").to_owned(),
         },
         Status::Paired => match d.battery {
-            Some(level) if d.charging => format!("{} · {} {level} %, {}", tr("Gekoppelt"), tr("Akku"), tr("lädt")),
+            Some(level) if d.charging => format!(
+                "{} · {} {level} %, {}",
+                tr("Gekoppelt"),
+                tr("Akku"),
+                tr("lädt")
+            ),
             Some(level) => format!("{} · {} {level} %", tr("Gekoppelt"), tr("Akku")),
             None => tr("Gekoppelt").to_owned(),
         },
@@ -71,10 +78,17 @@ fn device(app: &mut App, col: WidgetId, d: &Device, buttons: &mut Vec<(WidgetId,
     let name = if d.name.is_empty() { &d.model } else { &d.name };
     let title = if name.is_empty() { &d.serial } else { name };
     app.add_child(col, Label::new(title).style(LabelStyle::Heading));
-    app.add_child(col, Label::paragraph(&status_text(d)).style(LabelStyle::Dim));
+    app.add_child(
+        col,
+        Label::paragraph(&status_text(d)).style(LabelStyle::Dim),
+    );
     let serial = || d.serial.clone();
     let mut add = |app: &mut App, row: WidgetId, label: &str, strong: bool, what: Do| {
-        let kind = if strong { ButtonKind::Default } else { ButtonKind::Normal };
+        let kind = if strong {
+            ButtonKind::Default
+        } else {
+            ButtonKind::Normal
+        };
         buttons.push((app.add_child(row, Button::new(label).kind(kind)), what));
     };
     match d.status {
@@ -84,60 +98,148 @@ fn device(app: &mut App, col: WidgetId, d: &Device, buttons: &mut Vec<(WidgetId,
                 app.add_child(col, Label::new(&code).style(LabelStyle::Heading));
                 app.add_child(
                     col,
-                    Label::paragraph(tr("Nur koppeln, wenn das Telefon denselben Code zeigt.")).style(LabelStyle::Dim),
+                    Label::paragraph(tr("Nur koppeln, wenn das Telefon denselben Code zeigt."))
+                        .style(LabelStyle::Dim),
                 );
             }
             let row = app.add_child(col, Wrap::new().spacing(gap));
             if !d.wanted {
-                add(app, row, tr("&Koppeln"), true, Do::Ask(Request::Pair { serial: serial() }));
+                add(
+                    app,
+                    row,
+                    tr("&Koppeln"),
+                    true,
+                    Do::Ask(Request::Pair { serial: serial() }),
+                );
             }
             if d.wanted || d.offered {
-                add(app, row, tr("&Ablehnen"), false, Do::Ask(Request::Unpair { serial: serial() }));
+                add(
+                    app,
+                    row,
+                    tr("&Ablehnen"),
+                    false,
+                    Do::Ask(Request::Unpair { serial: serial() }),
+                );
             }
         }
         Status::Paired => {
             let row = app.add_child(col, Wrap::new().spacing(gap));
-            add(app, row, tr("&Bildschirm zeigen"), true, Do::Mirror(serial(), title.clone()));
-            add(app, row, tr("&Datei senden …"), false, Do::PickFile(serial()));
-            add(app, row, tr("Telefon &suchen"), false, Do::Ask(Request::Ring { serial: serial(), on: true }));
-            add(app, row, tr("Suche &beenden"), false, Do::Ask(Request::Ring { serial: serial(), on: false }));
-            add(app, row, tr("&Entkoppeln"), false, Do::Ask(Request::Unpair { serial: serial() }));
+            add(
+                app,
+                row,
+                tr("&Bildschirm zeigen"),
+                true,
+                Do::Mirror(serial(), title.clone()),
+            );
+            add(
+                app,
+                row,
+                tr("&Datei senden …"),
+                false,
+                Do::PickFile(serial()),
+            );
+            add(
+                app,
+                row,
+                tr("Telefon &suchen"),
+                false,
+                Do::Ask(Request::Ring {
+                    serial: serial(),
+                    on: true,
+                }),
+            );
+            add(
+                app,
+                row,
+                tr("Suche &beenden"),
+                false,
+                Do::Ask(Request::Ring {
+                    serial: serial(),
+                    on: false,
+                }),
+            );
+            add(
+                app,
+                row,
+                tr("&Entkoppeln"),
+                false,
+                Do::Ask(Request::Unpair { serial: serial() }),
+            );
             for t in d.transfers.iter().rev().take(3) {
                 let arrow = if t.outgoing { "→" } else { "←" };
                 let end = match t.good {
-                    None if t.size > 0 => format!("{} %", t.done.saturating_mul(100) / t.size as u64),
+                    None if t.size > 0 => {
+                        format!("{} %", t.done.saturating_mul(100) / t.size as u64)
+                    }
                     None => "…".to_owned(),
                     Some(true) => tr("angekommen").to_owned(),
                     Some(false) => tr("fehlgeschlagen").to_owned(),
                 };
-                app.add_child(col, Label::new(&format!("{arrow} {} · {end}", t.name)).style(LabelStyle::Dim));
+                app.add_child(
+                    col,
+                    Label::new(&format!("{arrow} {} · {end}", t.name)).style(LabelStyle::Dim),
+                );
             }
         }
         Status::NoApp => {
             let row = app.add_child(col, Wrap::new().spacing(gap));
-            add(app, row, tr("App &installieren"), true, Do::Ask(Request::Install { serial: serial() }));
-            add(app, row, tr("&Bildschirm zeigen"), false, Do::Mirror(serial(), title.clone()));
+            add(
+                app,
+                row,
+                tr("App &installieren"),
+                true,
+                Do::Ask(Request::Install { serial: serial() }),
+            );
+            add(
+                app,
+                row,
+                tr("&Bildschirm zeigen"),
+                false,
+                Do::Mirror(serial(), title.clone()),
+            );
         }
         Status::Starting | Status::Offline => {
             let row = app.add_child(col, Wrap::new().spacing(gap));
-            add(app, row, tr("&Bildschirm zeigen"), false, Do::Mirror(serial(), title.clone()));
+            add(
+                app,
+                row,
+                tr("&Bildschirm zeigen"),
+                false,
+                Do::Mirror(serial(), title.clone()),
+            );
         }
         Status::Unauthorized => {}
     }
 }
 
-fn build(app: &mut App, state: Option<&State>, buttons: &mut Vec<(WidgetId, Do)>, checks: &mut Vec<(WidgetId, &'static str)>) {
+fn build(
+    app: &mut App,
+    state: Option<&State>,
+    buttons: &mut Vec<(WidgetId, Do)>,
+    checks: &mut Vec<(WidgetId, &'static str)>,
+) {
     let gap = app.theme().metrics.spacing;
     if let Some(old) = app.root() {
         app.remove(old);
     }
-    let root = app.add(Flex::column().spacing(gap).padding(Insets::all(gap * 2.)).cross(CrossAlign::Stretch));
+    let root = app.add(
+        Flex::column()
+            .spacing(gap)
+            .padding(Insets::all(gap * 2.))
+            .cross(CrossAlign::Stretch),
+    );
     match state {
         None => {
-            app.add_child(root, Label::new(tr("Der Dienst von StarSync läuft nicht.")).style(LabelStyle::Heading));
             app.add_child(
                 root,
-                Label::paragraph(tr("Er startet mit der Anmeldung. Von Hand: „systemctl --user start starsync“.")).style(LabelStyle::Dim),
+                Label::new(tr("Der Dienst von StarSync läuft nicht.")).style(LabelStyle::Heading),
+            );
+            app.add_child(
+                root,
+                Label::paragraph(tr(
+                    "Er startet mit der Anmeldung. Von Hand: „systemctl --user start starsync“.",
+                ))
+                .style(LabelStyle::Dim),
             );
         }
         Some(state) => {
@@ -148,7 +250,10 @@ fn build(app: &mut App, state: Option<&State>, buttons: &mut Vec<(WidgetId, Do)>
                 );
             }
             if state.devices.is_empty() {
-                app.add_child(root, Label::new(tr("Kein Telefon angeschlossen")).style(LabelStyle::Heading));
+                app.add_child(
+                    root,
+                    Label::new(tr("Kein Telefon angeschlossen")).style(LabelStyle::Heading),
+                );
                 app.add_child(
                     root,
                     Label::paragraph(tr(
@@ -158,7 +263,10 @@ fn build(app: &mut App, state: Option<&State>, buttons: &mut Vec<(WidgetId, Do)>
                 );
             }
             for d in &state.devices {
-                let col = app.add_child(root, Flex::column().spacing(gap / 2.).cross(CrossAlign::Stretch));
+                let col = app.add_child(
+                    root,
+                    Flex::column().spacing(gap / 2.).cross(CrossAlign::Stretch),
+                );
                 device(app, col, d, buttons);
             }
             for k in &state.known {
@@ -166,17 +274,47 @@ fn build(app: &mut App, state: Option<&State>, buttons: &mut Vec<(WidgetId, Do)>
                     continue;
                 }
                 let row = app.add_child(root, Flex::row().spacing(gap).cross(CrossAlign::Center));
-                let label = app.add_child(row, Label::new(&format!("{} · {}", k.name, tr("gekoppelt, nicht angeschlossen"))));
+                let label = app.add_child(
+                    row,
+                    Label::new(&format!(
+                        "{} · {}",
+                        k.name,
+                        tr("gekoppelt, nicht angeschlossen")
+                    )),
+                );
                 app.update_props(label, |p| p.flex = 1.);
                 let forget = app.add_child(row, Button::new(tr("Vergessen")));
-                buttons.push((forget, Do::Ask(Request::Forget { fingerprint: k.fingerprint.clone() })));
+                buttons.push((
+                    forget,
+                    Do::Ask(Request::Forget {
+                        fingerprint: k.fingerprint.clone(),
+                    }),
+                ));
             }
-            let foot = app.add_child(root, Flex::column().spacing(gap / 2.).cross(CrossAlign::Stretch));
-            app.add_child(foot, Label::new(tr("Was zwischen Telefon und Rechner geht")).style(LabelStyle::Bold));
+            let foot = app.add_child(
+                root,
+                Flex::column().spacing(gap / 2.).cross(CrossAlign::Stretch),
+            );
+            app.add_child(
+                foot,
+                Label::new(tr("Was zwischen Telefon und Rechner geht")).style(LabelStyle::Bold),
+            );
             for (name, label, on) in [
-                ("notifications", tr("Be&nachrichtigungen des Telefons zeigen"), state.settings.notifications),
-                ("clipboard", tr("&Zwischenablage teilen"), state.settings.clipboard),
-                ("files", tr("Dateien vom &Telefon annehmen"), state.settings.files),
+                (
+                    "notifications",
+                    tr("Be&nachrichtigungen des Telefons zeigen"),
+                    state.settings.notifications,
+                ),
+                (
+                    "clipboard",
+                    tr("&Zwischenablage teilen"),
+                    state.settings.clipboard,
+                ),
+                (
+                    "files",
+                    tr("Dateien vom &Telefon annehmen"),
+                    state.settings.files,
+                ),
             ] {
                 checks.push((app.add_child(foot, CheckBox::new(label).checked(on)), name));
             }
@@ -204,7 +342,10 @@ impl Ui {
                 }
             }
             Event::Picked(serial, Some(path)) => {
-                let _ = ipc::ask(&Request::Send { serial, paths: vec![path] });
+                let _ = ipc::ask(&Request::Send {
+                    serial,
+                    paths: vec![path],
+                });
             }
             Event::Picked(_, None) => {}
         }
@@ -249,7 +390,11 @@ pub fn install(rt: &mut Runtime) -> Result<(), Error> {
     follow(tx.clone());
     rt.on_action(window, move |rt, a: Action| match a.kind {
         ActionKind::Clicked => {
-            let what = buttons.borrow().iter().find(|(id, _)| *id == a.source).map(|(_, d)| d.clone());
+            let what = buttons
+                .borrow()
+                .iter()
+                .find(|(id, _)| *id == a.source)
+                .map(|(_, d)| d.clone());
             match what {
                 Some(Do::Ask(request)) => {
                     // Answers come as a new state; nothing waits here.
@@ -261,7 +406,14 @@ pub fn install(rt: &mut Runtime) -> Result<(), Error> {
                 Some(Do::PickFile(serial)) => {
                     let tx = tx.clone();
                     let _ = rt.spawn(
-                        || orbit_picker::file(tr("Datei für das Telefon"), tr("Alle Dateien"), &["*"]).unwrap_or(None),
+                        || {
+                            orbit_picker::file(
+                                tr("Datei für das Telefon"),
+                                tr("Alle Dateien"),
+                                &["*"],
+                            )
+                            .unwrap_or(None)
+                        },
                         move |_, path| {
                             tx.send(Event::Picked(serial, path));
                         },
@@ -271,9 +423,16 @@ pub fn install(rt: &mut Runtime) -> Result<(), Error> {
             }
         }
         ActionKind::Toggled(on) => {
-            let name = checks.borrow().iter().find(|(id, _)| *id == a.source).map(|(_, n)| *n);
+            let name = checks
+                .borrow()
+                .iter()
+                .find(|(id, _)| *id == a.source)
+                .map(|(_, n)| *n);
             if let Some(name) = name {
-                let request = Request::Set { name: name.to_owned(), on };
+                let request = Request::Set {
+                    name: name.to_owned(),
+                    on,
+                };
                 let _ = rt.spawn(move || ipc::ask(&request).is_ok(), |_, _| {});
             }
         }

@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<!-- StarSync: a phone with the PinkStarOS star on its screen. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="body" x1="0" y1="4" x2="0" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4A4A58"/><stop offset="1" stop-color="#23232B"/></linearGradient><linearGradient id="star" x1="0" y1="18" x2="0" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF8FB0"/><stop offset="1" stop-color="#FF3D81"/></linearGradient></defs>
+<rect x="16" y="4" width="32" height="56" rx="6" fill="url(#body)" stroke="#0B0B0F" stroke-width="1.5"/>
+<rect x="19.5" y="9" width="25" height="44" rx="2" fill="#0B0B0F"/>
+<path d="M32,19 l3.6,7.6 l8.4,1 l-6.2,5.8 l1.6,8.3 l-7.4,-4.1 l-7.4,4.1 l1.6,-8.3 l-6.2,-5.8 l8.4,-1 Z" fill="url(#star)"/>
+<rect x="28" y="55.5" width="8" height="1.8" rx="0.9" fill="#8A8A99"/>
+<path d="M17,6 h30" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1"/>
+</svg>

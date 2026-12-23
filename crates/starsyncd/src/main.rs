@@ -52,9 +52,33 @@ fn main() {
         let hub = hub.clone();
         thread::spawn(move || {
             notes.follow(|serial, key| {
-                hub.send(serial, starsync_core::proto::Message::Dismiss { key: key.to_owned() });
+                hub.send(
+                    serial,
+                    starsync_core::proto::Message::Dismiss {
+                        key: key.to_owned(),
+                    },
+                );
                 hub.with(serial, |d| d.state.notifications.retain(|n| n.key != key));
             });
+        });
+    }
+    // What is copied on the desktop goes to every phone that is trusted.
+    let (copied, texts) = std::sync::mpsc::channel::<String>();
+    if clipboard::start(copied) {
+        let hub = hub.clone();
+        thread::spawn(move || {
+            for text in texts {
+                if !lock(&hub.settings).clipboard || *lock(&hub.echo) == text {
+                    continue;
+                }
+                let serials: Vec<String> = lock(&hub.devices).keys().cloned().collect();
+                for serial in serials {
+                    hub.send(
+                        &serial,
+                        starsync_core::proto::Message::Clipboard { text: text.clone() },
+                    );
+                }
+            }
         });
     }
     let mut pass = 0u32;
@@ -83,7 +107,10 @@ fn look(hub: &Arc<Hub>, pass: u32) {
             let d = devices.entry(l.serial.clone()).or_insert_with(|| {
                 changed = true;
                 Dev {
-                    state: Device { serial: l.serial.clone(), ..Device::default() },
+                    state: Device {
+                        serial: l.serial.clone(),
+                        ..Device::default()
+                    },
                     link: None,
                     next_transfer: 0,
                     served: false,
@@ -105,7 +132,7 @@ fn look(hub: &Arc<Hub>, pass: u32) {
             changed |= status != d.state.status;
             d.state.status = status;
             // A phone without the app is asked again only now and then.
-            if l.usable() && (d.state.status != Status::NoApp || pass % 5 == 0) {
+            if l.usable() && (d.state.status != Status::NoApp || pass.is_multiple_of(5)) {
                 d.served = true;
                 start.push(l.serial.clone());
             }
