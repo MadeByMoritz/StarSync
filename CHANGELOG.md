@@ -4,7 +4,7 @@
 
 StarSync wird Teil des Desktops (mit Orbit ab 1.4.0) und ist in PinkStarOS 1.1 bei der Installation wählbar.
 
-- **Zeichen in der Leiste.** Der Dienst meldet sich in der Leiste, sobald er läuft. Das Menü nennt das verbundene Telefon und bietet „Bildschirm zeigen“, „Datei senden“ und „Klingeln lassen“; ein Klick öffnet das Fenster.
+- **Zeichen in der Leiste.** Solange ein Telefon verbunden ist, zeigt die Leiste ein Zeichen dafür. Das Menü nennt das Telefon und bietet „Bildschirm zeigen“, „Datei senden“ und „Klingeln lassen“; ein Klick öffnet das Fenster.
 - **Senden ohne Fenster.** `starsync --send datei …` schickt Dateien ans verbundene Telefon, ohne das Fenster zu öffnen; ohne Datei fragt ein Dialog danach. Der Dateimanager, Starsnip und die Bildschirmaufnahme von Orbit benutzen das („Ans Telefon senden“). Ist kein Telefon verbunden, öffnet sich das Fenster und sagt es.
 - **Benachrichtigung nach dem Senden:** Datei angekommen oder nicht angekommen, mit dem Namen des Telefons.
 - **`starsync --mirror`** zeigt gleich den Bildschirm des Telefons.

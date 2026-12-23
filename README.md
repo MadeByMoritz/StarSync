@@ -16,7 +16,7 @@ Stand: **Version 1.1.0**. Was als geprüft gilt, lief im Android-Emulator (Andro
 | **Akkustand** | steht im Fenster und in `starsyncctl status`. |
 | **Bildschirm zeigen** | Der Bildschirm des Telefons in einem Fenster, mit Ton. Maus, Mausrad und Tastatur bedienen das Telefon; das Display des Telefons kann dabei aus bleiben. Dafür muss auf dem Telefon nichts installiert sein. |
 
-In **Orbit ab 1.4.0** gehört das Telefon zum Desktop: StarSync sitzt als Zeichen in der Leiste (Menü: Bildschirm zeigen, Datei senden, klingeln lassen), der Dateimanager und Starsnip haben „Ans Telefon senden“, und nach einer Bildschirmaufnahme bietet die Benachrichtigung es an. Kommt eine Datei an oder nicht, sagt es eine Benachrichtigung.
+In **Orbit ab 1.4.0** gehört das Telefon zum Desktop: Solange eines verbunden ist, sitzt StarSync als Zeichen in der Leiste (Menü: Bildschirm zeigen, Datei senden, klingeln lassen), der Dateimanager und Starsnip haben „Ans Telefon senden“, und nach einer Bildschirmaufnahme bietet die Benachrichtigung es an. Kommt eine Datei an oder nicht, sagt es eine Benachrichtigung.
 
 Über **Bluetooth** geht alles außer „Bildschirm zeigen“; das braucht das Kabel. Hängt das Telefon am Kabel, wird das Kabel benutzt.
 
