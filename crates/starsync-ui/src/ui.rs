@@ -374,7 +374,134 @@ fn follow(tx: Sender<Event>) {
     });
 }
 
-pub fn install(rt: &mut Runtime) -> Result<(), Error> {
+/// What the program is started for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Start {
+    /// The window of StarSync.
+    Window,
+    /// The screen of a phone, of the one named or of the first at a cable.
+    Mirror(Option<String>),
+    /// Files for a phone, for the one named or the first that is paired;
+    /// without files the user picks one.
+    Send(Option<String>, Vec<PathBuf>),
+}
+
+impl Start {
+    /// From the command line; none when it makes no sense.
+    pub fn parse(args: &[std::ffi::OsString]) -> Option<Start> {
+        let word = |a: &std::ffi::OsString| a.to_str().map(str::to_owned);
+        match args.first().and_then(word).as_deref() {
+            None => Some(Start::Window),
+            Some("--mirror") if args.len() <= 2 => Some(Start::Mirror(args.get(1).and_then(word))),
+            Some("--send") => {
+                // The first word names the phone unless it is a file.
+                let rest = &args[1..];
+                let phone = rest
+                    .first()
+                    .filter(|a| !std::path::Path::new(a).exists())
+                    .and_then(word);
+                let files = rest[usize::from(phone.is_some())..]
+                    .iter()
+                    .map(PathBuf::from)
+                    .collect();
+                Some(Start::Send(phone, files))
+            }
+            Some(_) => None,
+        }
+    }
+}
+
+/// The phone meant by `named`, or the first that fits.
+fn choose<'a>(
+    state: &'a State,
+    named: Option<&str>,
+    fits: impl Fn(&Device) -> bool,
+) -> Option<&'a Device> {
+    match named {
+        Some(serial) => state.devices.iter().find(|d| d.serial == serial),
+        None => state.devices.iter().find(|d| fits(d)),
+    }
+}
+
+/// Sends the files of [`Start::Send`] at once. `Err(true)` when they are on
+/// their way, `Err(false)` when there is no phone for them; everything else
+/// comes back and wants a window.
+pub fn send_now(start: Start) -> Result<Start, bool> {
+    let Start::Send(named, files) = &start else {
+        return Ok(start);
+    };
+    if files.is_empty() {
+        return Ok(start);
+    }
+    let state = ipc::ask(&Request::State).ok().and_then(|r| r.state);
+    let phone = state
+        .as_ref()
+        .and_then(|s| choose(s, named.as_deref(), |d| d.status == Status::Paired))
+        .map(|d| d.serial.clone());
+    let Some(serial) = phone else {
+        return Err(false);
+    };
+    // The service reads the files itself: it needs whole paths.
+    let paths = files
+        .iter()
+        .map(|f| std::fs::canonicalize(f).unwrap_or_else(|_| f.clone()))
+        .collect();
+    Err(ipc::ask(&Request::Send { serial, paths }).is_ok_and(|r| r.ok))
+}
+
+/// Opens what the program was started for.
+pub fn install(rt: &mut Runtime, start: Start) -> Result<(), Error> {
+    match start {
+        Start::Window => {}
+        Start::Mirror(named) => {
+            let state = ipc::ask(&Request::State).ok().and_then(|r| r.state);
+            let phone = state.as_ref().and_then(|s| {
+                choose(s, named.as_deref(), |d| {
+                    d.transport != "bluetooth" && d.status != Status::Offline
+                })
+            });
+            if let Some(d) = phone {
+                let name = [&d.name, &d.model, &d.serial]
+                    .into_iter()
+                    .find(|s| !s.is_empty())
+                    .cloned()
+                    .unwrap_or_default();
+                return crate::mirror::open(rt, &d.serial, &name, app_file());
+            }
+            // No phone at a cable: the window says what is the matter.
+        }
+        Start::Send(named, _) => {
+            let state = ipc::ask(&Request::State).ok().and_then(|r| r.state);
+            let phone = state
+                .as_ref()
+                .and_then(|s| choose(s, named.as_deref(), |d| d.status == Status::Paired))
+                .map(|d| d.serial.clone());
+            if let Some(serial) = phone {
+                // Only the dialog: pick, send, done.
+                rt.stay_without_windows();
+                let _ = rt.spawn(
+                    || {
+                        orbit_picker::file(tr("Datei für das Telefon"), tr("Alle Dateien"), &["*"])
+                            .unwrap_or(None)
+                    },
+                    move |rt, path: Option<PathBuf>| {
+                        if let Some(path) = path {
+                            let _ = ipc::ask(&Request::Send {
+                                serial: serial.clone(),
+                                paths: vec![path],
+                            });
+                        }
+                        rt.quit();
+                    },
+                );
+                return Ok(());
+            }
+        }
+    }
+    window(rt)
+}
+
+fn window(rt: &mut Runtime) -> Result<(), Error> {
     let state = Rc::new(RefCell::new(None::<Ui>));
     let handler = state.clone();
     let tx = rt.channel(move |rt, e| {
@@ -459,4 +586,79 @@ pub fn install(rt: &mut Runtime) -> Result<(), Error> {
         _ => {}
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsString;
+
+    fn args(words: &[&str]) -> Vec<OsString> {
+        words.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn the_command_line_says_what_to_open() {
+        assert_eq!(Start::parse(&args(&[])), Some(Start::Window));
+        assert_eq!(
+            Start::parse(&args(&["--mirror"])),
+            Some(Start::Mirror(None))
+        );
+        assert_eq!(
+            Start::parse(&args(&["--mirror", "abc"])),
+            Some(Start::Mirror(Some("abc".into())))
+        );
+        assert_eq!(Start::parse(&args(&["--mirror", "a", "b"])), None);
+        assert_eq!(Start::parse(&args(&["--bogus"])), None);
+    }
+
+    #[test]
+    fn what_exists_is_a_file_and_the_word_before_it_a_phone() {
+        assert_eq!(
+            Start::parse(&args(&["--send"])),
+            Some(Start::Send(None, Vec::new()))
+        );
+        // The root directory exists on every system this runs on.
+        assert_eq!(
+            Start::parse(&args(&["--send", "/"])),
+            Some(Start::Send(None, vec![PathBuf::from("/")]))
+        );
+        assert_eq!(
+            Start::parse(&args(&["--send", "no-such-phone-0f3a", "/", "/"])),
+            Some(Start::Send(
+                Some("no-such-phone-0f3a".into()),
+                vec![PathBuf::from("/"), PathBuf::from("/")]
+            ))
+        );
+        assert_eq!(
+            Start::parse(&args(&["--send", "no-such-phone-0f3a"])),
+            Some(Start::Send(Some("no-such-phone-0f3a".into()), Vec::new()))
+        );
+    }
+
+    #[test]
+    fn the_phone_named_wins_over_the_first_that_fits() {
+        let device = |serial: &str, status| Device {
+            serial: serial.into(),
+            status,
+            ..Device::default()
+        };
+        let state = State {
+            devices: vec![device("a", Status::Unpaired), device("b", Status::Paired)],
+            ..State::default()
+        };
+        let paired = |d: &Device| d.status == Status::Paired;
+        assert_eq!(
+            choose(&state, None, paired).map(|d| d.serial.as_str()),
+            Some("b")
+        );
+        assert_eq!(
+            choose(&state, Some("a"), paired).map(|d| d.serial.as_str()),
+            Some("a")
+        );
+        assert_eq!(
+            choose(&state, Some("x"), paired).map(|d| d.serial.as_str()),
+            None
+        );
+    }
 }

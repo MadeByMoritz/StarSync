@@ -11,6 +11,7 @@ mod renew;
 mod server;
 mod session;
 mod text;
+mod tray;
 
 use std::sync::Arc;
 use std::thread;
@@ -92,6 +93,10 @@ fn main() {
     {
         let hub = hub.clone();
         thread::spawn(move || media::run(&hub));
+    }
+    {
+        let hub = hub.clone();
+        thread::spawn(move || tray::run(&hub));
     }
     let mut pass = 0u32;
     let mut other = 0u32;

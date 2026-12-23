@@ -194,6 +194,33 @@ fn progress(hub: &Hub, serial: &str, outgoing: bool, id: u32, more: u64, good: O
     }
 }
 
+/// Says on the desktop how a file sent to the phone fared: who sends from
+/// the file manager or the bar has no window of StarSync open to see it.
+fn sent(hub: &Hub, serial: &str, id: u32, phone: &str, arrived: bool) {
+    let Some(notes) = &hub.notes else {
+        return;
+    };
+    let name = lock(&hub.devices).get(serial).and_then(|d| {
+        let at = d.transfer_ids.iter().rposition(|k| *k == (true, id))?;
+        d.state.transfers.get(at).map(|tr| tr.name.clone())
+    });
+    let Some(name) = name else {
+        return;
+    };
+    let (title, outcome) = if arrived {
+        (
+            format!("{} {phone}", t("Datei an", "File to")),
+            t("ist angekommen", "has arrived"),
+        )
+    } else {
+        (
+            format!("{} {phone}", t("Datei an", "File to")),
+            t("ist nicht angekommen", "did not arrive"),
+        )
+    };
+    notes.say(&title, &format!("{name}\n{outcome}"));
+}
+
 fn begin(hub: &Hub, serial: &str, outgoing: bool, id: u32, name: &str, size: i64) {
     hub.with(serial, |d| {
         d.state.transfers.push(Transfer {
@@ -381,8 +408,14 @@ fn hear(
             }
         }
         Message::MediaDo { action } => crate::media::act(hub, &action),
-        Message::FileOk { id } => progress(hub, serial, true, id, 0, Some(true)),
-        Message::FileErr { id, .. } => progress(hub, serial, true, id, 0, Some(false)),
+        Message::FileOk { id } => {
+            progress(hub, serial, true, id, 0, Some(true));
+            sent(hub, serial, id, &phone.name, true);
+        }
+        Message::FileErr { id, .. } => {
+            progress(hub, serial, true, id, 0, Some(false));
+            sent(hub, serial, id, &phone.name, false);
+        }
         _ => {}
     }
     Ok(())
