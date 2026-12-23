@@ -1,0 +1,28 @@
+[package]
+name = "starsync-ui"
+description = "The window of StarSync: phones, pairing, and the screen of the phone"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "starsync"
+path = "src/main.rs"
+
+[dependencies]
+starsync-core = { path = "../starsync-core" }
+starsync-mirror = { path = "../starsync-mirror" }
+orbit-kit = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-i18n = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-look = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-settings = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-xdg = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-cli = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+orbit-picker = { git = "https://github.com/MadeByMoritz/orbit.git", rev = "89fb5cf77011db7ded6adb53c543884062e46195" }
+
+[lints]
+workspace = true

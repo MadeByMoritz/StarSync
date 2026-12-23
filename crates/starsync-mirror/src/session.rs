@@ -81,7 +81,8 @@ impl Control {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).write_all(packet).is_ok()
     }
 
-    fn close(&self) {
+    /// Ends the mirror: the phone stops its part when the line closes.
+    pub fn close(&self) {
         let _ = self.0.lock().unwrap_or_else(PoisonError::into_inner).shutdown(Shutdown::Both);
     }
 }
