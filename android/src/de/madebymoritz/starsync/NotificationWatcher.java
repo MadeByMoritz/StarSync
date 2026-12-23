@@ -71,10 +71,13 @@ public final class NotificationWatcher extends NotificationListenerService {
             return;
         }
         Notification n = sbn.getNotification();
+        // Running things (music, downloads, navigation) stay on the phone.
+        // A call is running too, but that one the computer should show.
+        boolean call = Notification.CATEGORY_CALL.equals(n.category);
+        boolean running = sbn.isOngoing() || (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0;
         if (sbn.getPackageName().equals(getPackageName())
                 || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0
-                || (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0
-                || sbn.isOngoing()
+                || (running && !call)
                 || n.visibility == Notification.VISIBILITY_SECRET) {
             return;
         }

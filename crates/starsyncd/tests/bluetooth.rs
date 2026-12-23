@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
 //! The service against a stand-in for BlueZ on a bus of its own and a
 //! stand-in for the phone: from the paired device with the service of
-//! StarSync to a paired phone with a battery level, without any radio.
+//! StarSync to a paired phone, its battery level and files in both
+//! directions, without any radio.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -13,6 +14,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use sha2::Digest;
 use starsync_core::identity::{code, Identity};
 use starsync_core::ipc::{Reply, State, Status};
 use starsync_core::link;
@@ -322,6 +324,102 @@ fn a_phone_on_bluetooth_is_found_connected_and_paired() {
     assert_eq!(
         incoming.frame().unwrap(),
         Frame::Message(Message::Ring { on: true })
+    );
+
+    // A file from the phone: announced, sent in pieces, checked, and never
+    // written anywhere but the download folder, whatever its name says.
+    let content: Vec<u8> = (0..150_000u32).map(|i| (i % 251) as u8).collect();
+    let sum = starsync_core::identity::hex(&sha2::Sha256::digest(&content));
+    link.send(&Frame::Message(Message::File {
+        id: 4,
+        name: "../../etc/Urlaub.jpg".into(),
+        size: content.len() as i64,
+    }))
+    .unwrap();
+    for piece in content.chunks(60_000) {
+        link.send(&Frame::Chunk {
+            transfer: 4,
+            data: piece.to_vec(),
+        })
+        .unwrap();
+    }
+    link.send(&Frame::Message(Message::FileEnd { id: 4, sha256: sum }))
+        .unwrap();
+    assert_eq!(
+        incoming.frame().unwrap(),
+        Frame::Message(Message::FileOk { id: 4 })
+    );
+    let arrived = dir.join("Downloads/StarSync/Urlaub.jpg");
+    assert_eq!(std::fs::read(&arrived).unwrap(), content);
+    assert!(!dir.join("etc").exists());
+    // One with a wrong checksum is refused and leaves nothing behind.
+    link.send(&Frame::Message(Message::File {
+        id: 5,
+        name: "kaputt.bin".into(),
+        size: 3,
+    }))
+    .unwrap();
+    link.send(&Frame::Chunk {
+        transfer: 5,
+        data: vec![1, 2, 3],
+    })
+    .unwrap();
+    link.send(&Frame::Message(Message::FileEnd {
+        id: 5,
+        sha256: "00".repeat(32),
+    }))
+    .unwrap();
+    assert!(matches!(
+        incoming.frame().unwrap(),
+        Frame::Message(Message::FileErr { id: 5, .. })
+    ));
+    let names: Vec<_> = std::fs::read_dir(dir.join("Downloads/StarSync"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names.len(), 1, "only the good file is there: {names:?}");
+
+    // A file to the phone: the phone gets it whole and says so.
+    let outgoing = dir.join("für das Telefon.txt");
+    std::fs::write(&outgoing, b"Hallo Telefon").unwrap();
+    let request =
+        serde_json::json!({"cmd": "send", "serial": SERIAL, "paths": [outgoing]}).to_string();
+    assert!(ask(&socket, &request).unwrap().ok);
+    let Frame::Message(Message::File { id, name, size }) = incoming.frame().unwrap() else {
+        panic!("no file announced");
+    };
+    assert_eq!((name.as_str(), size), ("für das Telefon.txt", 13));
+    let mut got = Vec::new();
+    let sum = loop {
+        match incoming.frame().unwrap() {
+            Frame::Chunk { transfer, data } if transfer == id => got.extend(data),
+            Frame::Message(Message::FileEnd { id: end, sha256 }) if end == id => break sha256,
+            other => panic!("unexpected {other:?}"),
+        }
+    };
+    assert_eq!(got, b"Hallo Telefon");
+    assert_eq!(
+        sum,
+        starsync_core::identity::hex(&sha2::Sha256::digest(&got))
+    );
+    link.send(&Frame::Message(Message::FileOk { id })).unwrap();
+    let state = wait_for(&socket, "the file marked as arrived", |s| {
+        s.devices.first().is_some_and(|d| {
+            d.transfers
+                .iter()
+                .any(|t| t.outgoing && t.good == Some(true))
+        })
+    });
+    let incoming_ok = state.devices[0]
+        .transfers
+        .iter()
+        .filter(|t| !t.outgoing)
+        .map(|t| t.good)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        incoming_ok,
+        [Some(true), Some(false)],
+        "one arrived, one was refused"
     );
 
     // The phone goes away.

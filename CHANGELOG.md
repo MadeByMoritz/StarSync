@@ -1,5 +1,10 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+- Ein Anruf erscheint am Rechner als Benachrichtigung (bisher blieben alle laufenden Vorgänge auf dem Telefon). Im Emulator nicht nachstellbar, daher ungeprüft.
+- Der Test des Dienstes mit nachgestelltem Telefon prüft jetzt auch Dateien in beide Richtungen.
+
 ## 0.2.1 · 23. Dezember 2026
 
 Nach dem ersten Lauf auf einem installierten PinkStarOS (in einer virtuellen Maschine, mit dem Telefon aus dem Emulator):
