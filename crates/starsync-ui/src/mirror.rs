@@ -335,7 +335,18 @@ fn build(app: &mut App, shared: &Rc<RefCell<Shared>>) -> (WidgetId, WidgetId, Ve
 pub fn open(rt: &mut Runtime, serial: &str, name: &str, apk: PathBuf) -> Result<(), Error> {
     let shared = Rc::new(RefCell::new(Shared::default()));
     let mut built = None;
-    let mut desc = WindowDesc::toplevel(name, APP_ID, Size::new(400., 880.));
+    // A phone is tall; the window must still fit the screen it opens on.
+    let room = rt
+        .outputs()
+        .iter()
+        .map(|o| o.size.h)
+        .fold(f32::INFINITY, f32::min);
+    let height = if room.is_finite() {
+        (room - 120.).clamp(360., 880.)
+    } else {
+        880.
+    };
+    let mut desc = WindowDesc::toplevel(name, APP_ID, Size::new((height * 0.46).round(), height));
     desc.min_size = Some(Size::new(240., 360.));
     let window = rt.open_window(desc, |app| built = Some(build(app, &shared)))?;
     let (view, status, buttons) = built.ok_or(Error::Missing("widget tree"))?;

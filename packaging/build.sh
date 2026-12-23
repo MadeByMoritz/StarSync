@@ -26,9 +26,9 @@ for bin in starsync starsyncd starsyncctl; do
 	gzip -9n "$stage/usr/share/man/man1/$bin.1"
 done
 install -Dm644 "$apk" "$stage/usr/share/starsync/starsync.apk"
-install -Dm644 packaging/starsync.service "$stage/usr/lib/systemd/user/starsync.service"
-install -d "$stage/usr/lib/systemd/user/graphical-session.target.wants"
-ln -s ../starsync.service "$stage/usr/lib/systemd/user/graphical-session.target.wants/starsync.service"
+# Started with the session through XDG autostart, which Orbit runs; a
+# systemd unit for graphical-session.target would never start there.
+install -Dm644 packaging/pinkstaros-starsync-service.desktop "$stage/etc/xdg/autostart/pinkstaros-starsync-service.desktop"
 install -Dm644 packaging/pinkstaros-starsync.desktop "$stage/usr/share/applications/pinkstaros-starsync.desktop"
 install -Dm644 packaging/pinkstaros-starsync.svg "$stage/usr/share/icons/hicolor/scalable/apps/pinkstaros-starsync.svg"
 install -Dm644 README.md "$doc/README.md"
@@ -52,6 +52,7 @@ date=$(date -R -u -d "@${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/nul
 printf 'starsync (%s) stable; urgency=medium\n\n  * Release %s, see https://github.com/MadeByMoritz/StarSync/releases\n\n -- MadeByMoritz <MadeByMoritz@users.noreply.github.com>  %s\n' \
 	"$version" "$version" "$date" | gzip -9n >"$doc/changelog.gz"
 mkdir "$stage/DEBIAN"
+echo /etc/xdg/autostart/pinkstaros-starsync-service.desktop >"$stage/DEBIAN/conffiles"
 size=$(du -sk --exclude=DEBIAN "$stage" | cut -f1)
 cat >"$stage/DEBIAN/control" <<CONTROL
 Package: starsync

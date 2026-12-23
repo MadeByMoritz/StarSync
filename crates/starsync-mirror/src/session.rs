@@ -235,12 +235,19 @@ impl Sound {
         if let Some(path) = &options.audio_file {
             return File::create(path).map(Sound::File).unwrap_or(Sound::None);
         }
+        // Raw mode: without it pw-play takes its input for a sound file
+        // and gives up on a bare stream.
         Command::new("pw-play")
             .args([
-                "--rate=48000",
-                "--channels=2",
-                "--format=s16",
-                "--latency=40ms",
+                "--raw",
+                "--rate",
+                "48000",
+                "--channels",
+                "2",
+                "--format",
+                "s16",
+                "--latency",
+                "40ms",
                 "-",
             ])
             .stdin(Stdio::piped())

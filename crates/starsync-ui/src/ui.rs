@@ -243,7 +243,7 @@ fn build(
             app.add_child(
                 root,
                 Label::paragraph(tr(
-                    "Er startet mit der Anmeldung. Von Hand: „systemctl --user start starsync“.",
+                    "Er startet mit der Anmeldung; dieses Fenster startet ihn sonst selbst.",
                 ))
                 .style(LabelStyle::Dim),
             );
@@ -389,8 +389,17 @@ pub fn install(rt: &mut Runtime) -> Result<(), Error> {
         buttons: buttons.clone(),
         checks: checks.clone(),
     };
-    // The first answer may be there at once.
+    // The first answer may be there at once. If nobody answers, the
+    // service is started here: right after the installation, for one,
+    // the session has not done so yet.
     ui.state = ipc::ask(&Request::State).ok().and_then(|r| r.state);
+    if ui.state.is_none() {
+        let _ = std::process::Command::new("starsyncd")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
     ui.show(rt);
     *state.borrow_mut() = Some(ui);
     follow(tx.clone());

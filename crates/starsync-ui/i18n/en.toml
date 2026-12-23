@@ -16,7 +16,7 @@
 "Die Übertragung kam nicht zustande:" = "The mirror did not come about:"
 "Display an" = "Panel on"
 "Display aus" = "Panel off"
-"Er startet mit der Anmeldung. Von Hand: „systemctl --user start starsync“." = "It starts with the session. By hand: \"systemctl --user start starsync\"."
+"Er startet mit der Anmeldung; dieses Fenster startet ihn sonst selbst." = "It starts with the session; otherwise this window starts it."
 "Gekoppelt" = "Paired"
 "Jetzt am Telefon bestätigen." = "Now confirm on the phone."
 "Kein Telefon angeschlossen" = "No phone connected"

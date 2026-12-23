@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=StarSync service
+Name[de]=StarSync-Dienst
+Comment=Keeps the connection to paired Android phones
+Comment[de]=Hält die Verbindung zu gekoppelten Android-Telefonen
+Exec=starsyncd
+Icon=pinkstaros-starsync
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

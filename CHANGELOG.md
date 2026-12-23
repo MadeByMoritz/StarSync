@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.2.1 · 23. Dezember 2026
+
+Nach dem ersten Lauf auf einem installierten PinkStarOS (in einer virtuellen Maschine, mit dem Telefon aus dem Emulator):
+
+- Der Dienst startet jetzt mit der Sitzung über XDG-Autostart. Die systemd-Unit aus 0.1.0 und 0.2.0 hing an einem Ziel, das Orbit nicht erreicht, und wäre nie gestartet worden. Läuft der Dienst nicht, startet ihn das Fenster.
+- Ton bei „Bildschirm zeigen“: `pw-play` bekam die Daten in einer Form, die es ablehnt; der Ton blieb aus. Behoben.
+- Das Fenster mit dem Bildschirm des Telefons richtet seine Höhe nach dem Bildschirm des Rechners.
+
 ## 0.2.0 · 23. Dezember 2026
 
 - **Bluetooth:** Die App bietet einen seriellen Dienst an, der Rechner verbindet sich über BlueZ mit gekoppelten Telefonen, die ihn haben. Darüber läuft alles außer der Bildschirmübertragung; das Kabel hat Vorrang. Geprüft mit nachgestelltem BlueZ und Telefon, nicht über echten Funk.

@@ -2,7 +2,7 @@
 
 StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 0.2.0**. Was als geprüft gilt, lief im Android-Emulator (Android 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
+Stand: **Version 0.2.1**. Was als geprüft gilt, lief im Android-Emulator (Android 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
 
 ## Was es kann
 
@@ -72,6 +72,7 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 |---|---|
 | USB: Kopplung, Benachrichtigungen, Zwischenablage, Dateien, Links, Klingeln, Akku | im Emulator mit Dienst und Fenster in einer Orbit-Sitzung, jeweils in beide Richtungen |
 | Bildschirm zeigen: Bild, Ton, Antippen, Wischen, Tippen, Einfügen, Drehen, Display aus | im Emulator |
+| Auf einem installierten PinkStarOS 1.0.3 (virtuelle Maschine, Telefon aus dem Emulator über `adb connect`) | Installation mit `pinkpkg install starsync`, Start des Dienstes mit der Anmeldung, Kopplung, Benachrichtigungen im Desktop, Fenster, Bildschirm zeigen |
 | Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
 | Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
 | Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |
