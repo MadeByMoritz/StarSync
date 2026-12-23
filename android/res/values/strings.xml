@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<resources>
+    <string name="app_name">StarSync</string>
+    <string name="share_label">Send to the computer</string>
+    <string name="channel_status">Connection</string>
+    <string name="channel_events">Pairing, files and finding</string>
+    <string name="status_waiting">Waiting for the computer</string>
+    <string name="status_connected">Connected to %1$s</string>
+    <string name="status_unpaired">%1$s is not paired yet</string>
+    <string name="hint_usb">Connect the phone by USB to a computer with PinkStarOS. USB debugging has to be on in the developer options, and the computer has to be allowed.</string>
+    <string name="hint_connected">Notifications, clipboard and files now go back and forth between phone and computer.</string>
+    <string name="send_clipboard">Send the clipboard to the computer</string>
+    <string name="sent">Sent</string>
+    <string name="nothing_to_send">Nothing to send</string>
+    <string name="pair_title">%1$s wants to pair</string>
+    <string name="pair_text">The computer has to show the code %1$s.</string>
+    <string name="pair_hint">Pair only if the computer shows the same code.</string>
+    <string name="pair_waiting">Now confirm on the computer.</string>
+    <string name="pair_yes">Pair</string>
+    <string name="pair_no">Decline</string>
+    <string name="rights_title">Permissions</string>
+    <string name="rights_notifications_on">Notifications are passed on to paired computers.</string>
+    <string name="rights_notifications_off">Notifications are not passed on. Android asks for this in its settings.</string>
+    <string name="rights_notifications_grant">Allow notifications</string>
+    <string name="rights_notifications_change">Change the permission</string>
+    <string name="known_title">Paired computers</string>
+    <string name="known_forget">Unpair</string>
+    <string name="link_title">Link from the computer</string>
+    <string name="file_title">File from the computer</string>
+    <string name="ring_title">The computer is looking for this phone</string>
+    <string name="ring_text">Tap “Stop” to end the sound.</string>
+    <string name="ring_stop">Stop</string>
+    <string name="share_none">No paired computer is connected.</string>
+    <string name="share_failed">%1$d did not arrive</string>
+    <plurals name="share_sending">
+        <item quantity="one">Sending %1$d file</item>
+        <item quantity="other">Sending %1$d files</item>
+    </plurals>
+    <string name="about">StarSync connects this phone to PinkStarOS. No account, no cloud. Licence: Moritz Open License 1.0. The idea follows KDE Connect and scrcpy; the code is our own.</string>
+</resources>

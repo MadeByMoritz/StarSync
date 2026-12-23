@@ -1,0 +1,21 @@
+[package]
+name = "starsync-core"
+description = "What the desktop side of StarSync shares: messages, trust, the encrypted connection and the debugging bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }
+rcgen = { version = "0.13", default-features = false, features = ["aws_lc_rs", "pem"] }
+rustls-pemfile = "2"
+sha2 = "0.10"
+
+[lints]
+workspace = true

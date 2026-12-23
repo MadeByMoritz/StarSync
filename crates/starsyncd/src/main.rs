@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: LicenseRef-MOL-1.0
+//! The service of StarSync. It runs in the session of the user, finds the
+//! phones the debugging bridge lists and keeps the connection to each.
+
+mod clipboard;
+mod hub;
+mod notes;
+mod server;
+mod session;
+mod text;
+
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+use starsync_core::adb;
+use starsync_core::ipc::{Device, Status};
+
+use hub::{lock, Dev, Hub};
+
+/// How often the list of the debugging bridge is read.
+const LOOK: Duration = Duration::from_secs(2);
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => {}
+        Some("--version" | "-V") => {
+            println!("starsyncd {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        Some(_) => {
+            println!("{}", text::t(
+                "Aufruf: starsyncd\n\nDer Dienst von StarSync. Er läuft in der Sitzung und wird über starsyncctl oder das Fenster von StarSync bedient.",
+                "Usage: starsyncd\n\nThe service of StarSync. It runs in the session and is used through starsyncctl or the window of StarSync.",
+            ));
+            return;
+        }
+    }
+    let hub = match Hub::new() {
+        Ok(h) => h,
+        Err(e) => {
+            eprintln!("starsyncd: {e}");
+            std::process::exit(1);
+        }
+    };
+    if let Err(e) = server::listen(&hub) {
+        eprintln!("starsyncd: {e}");
+        std::process::exit(1);
+    }
+    if let Some(notes) = hub.notes.clone() {
+        let hub = hub.clone();
+        thread::spawn(move || {
+            notes.follow(|serial, key| {
+                hub.send(serial, starsync_core::proto::Message::Dismiss { key: key.to_owned() });
+                hub.with(serial, |d| d.state.notifications.retain(|n| n.key != key));
+            });
+        });
+    }
+    let mut pass = 0u32;
+    loop {
+        if hub.adb {
+            look(&hub, pass);
+        }
+        pass = pass.wrapping_add(1);
+        thread::sleep(LOOK);
+    }
+}
+
+/// Compares the phones that are known with what the bridge lists now.
+fn look(hub: &Arc<Hub>, pass: u32) {
+    let Ok(listed) = adb::devices() else {
+        return;
+    };
+    let mut start = Vec::new();
+    let mut changed = false;
+    {
+        let mut devices = lock(&hub.devices);
+        let before = devices.len();
+        devices.retain(|serial, d| d.served || listed.iter().any(|l| &l.serial == serial));
+        changed |= devices.len() != before;
+        for l in &listed {
+            let d = devices.entry(l.serial.clone()).or_insert_with(|| {
+                changed = true;
+                Dev {
+                    state: Device { serial: l.serial.clone(), ..Device::default() },
+                    link: None,
+                    next_transfer: 0,
+                    served: false,
+                    transfer_ids: Vec::new(),
+                }
+            });
+            if d.state.model != l.model {
+                d.state.model = l.model.clone();
+                changed = true;
+            }
+            if d.served {
+                continue;
+            }
+            let status = match (l.usable(), l.state.as_str()) {
+                (true, _) => d.state.status,
+                (false, "unauthorized") => Status::Unauthorized,
+                _ => Status::Offline,
+            };
+            changed |= status != d.state.status;
+            d.state.status = status;
+            // A phone without the app is asked again only now and then.
+            if l.usable() && (d.state.status != Status::NoApp || pass % 5 == 0) {
+                d.served = true;
+                start.push(l.serial.clone());
+            }
+        }
+    }
+    if changed {
+        hub.changed();
+    }
+    for serial in start {
+        let hub = hub.clone();
+        thread::spawn(move || {
+            if let Err(e) = session::serve(&hub, &serial) {
+                eprintln!("starsyncd: {serial}: {e}");
+            }
+            hub.with(&serial, |d| d.served = false);
+        });
+    }
+}

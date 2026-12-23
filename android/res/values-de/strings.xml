@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: LicenseRef-MOL-1.0 -->
+<resources>
+    <string name="app_name">StarSync</string>
+    <string name="share_label">An den Rechner senden</string>
+    <string name="channel_status">Verbindung</string>
+    <string name="channel_events">Kopplung, Dateien und Suchen</string>
+    <string name="status_waiting">Wartet auf den Rechner</string>
+    <string name="status_connected">Verbunden mit %1$s</string>
+    <string name="status_unpaired">%1$s ist noch nicht gekoppelt</string>
+    <string name="hint_usb">Das Telefon per USB an einen Rechner mit PinkStarOS anschließen. In den Entwickleroptionen muss USB-Debugging eingeschaltet und der Rechner zugelassen sein.</string>
+    <string name="hint_connected">Benachrichtigungen, Zwischenablage und Dateien gehen jetzt zwischen Telefon und Rechner hin und her.</string>
+    <string name="send_clipboard">Zwischenablage an den Rechner senden</string>
+    <string name="sent">Gesendet</string>
+    <string name="nothing_to_send">Nichts zu senden</string>
+    <string name="pair_title">%1$s möchte koppeln</string>
+    <string name="pair_text">Der Rechner muss den Code %1$s zeigen.</string>
+    <string name="pair_hint">Nur koppeln, wenn der Rechner denselben Code zeigt.</string>
+    <string name="pair_waiting">Jetzt am Rechner bestätigen.</string>
+    <string name="pair_yes">Koppeln</string>
+    <string name="pair_no">Ablehnen</string>
+    <string name="rights_title">Berechtigungen</string>
+    <string name="rights_notifications_on">Benachrichtigungen werden an gekoppelte Rechner weitergegeben.</string>
+    <string name="rights_notifications_off">Benachrichtigungen werden nicht weitergegeben. Android fragt dafür in seinen Einstellungen nach.</string>
+    <string name="rights_notifications_grant">Benachrichtigungen freigeben</string>
+    <string name="rights_notifications_change">Freigabe ändern</string>
+    <string name="known_title">Gekoppelte Rechner</string>
+    <string name="known_forget">Entkoppeln</string>
+    <string name="link_title">Link vom Rechner</string>
+    <string name="file_title">Datei vom Rechner</string>
+    <string name="ring_title">Der Rechner sucht dieses Telefon</string>
+    <string name="ring_text">Tippen auf „Stopp“ beendet den Ton.</string>
+    <string name="ring_stop">Stopp</string>
+    <string name="share_none">Kein gekoppelter Rechner ist verbunden.</string>
+    <string name="share_failed">%1$d nicht angekommen</string>
+    <plurals name="share_sending">
+        <item quantity="one">%1$d Datei wird gesendet</item>
+        <item quantity="other">%1$d Dateien werden gesendet</item>
+    </plurals>
+    <string name="about">StarSync verbindet dieses Telefon mit PinkStarOS. Ohne Konto, ohne Cloud. Lizenz: Moritz Open License 1.0. Die Idee folgt KDE Connect und scrcpy; der Code ist eigener.</string>
+</resources>
