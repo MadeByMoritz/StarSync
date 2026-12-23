@@ -157,6 +157,31 @@ public final class MainActivity extends Activity {
             }
         }
 
+        if (service != null && s != null && s.paired() && !service.mediaTitle.isEmpty()) {
+            LinearLayout media = card();
+            media.addView(text(getString(R.string.media_on_computer), 14, DIM, false));
+            media.addView(text(service.mediaTitle, 18, INK, true));
+            if (!service.mediaArtist.isEmpty()) {
+                media.addView(text(service.mediaArtist, 14, DIM, false));
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            String[][] buttons = {
+                {getString(R.string.media_previous), "previous"},
+                {getString(service.mediaPlaying ? R.string.media_pause : R.string.media_play), "play_pause"},
+                {getString(R.string.media_next), "next"},
+            };
+            for (final String[] b : buttons) {
+                Button button = button(b[0], b[1].equals("play_pause"), v -> service.media(b[1]));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                lp.topMargin = dp(8);
+                lp.setMarginEnd(dp(6));
+                button.setLayoutParams(lp);
+                row.addView(button);
+            }
+            media.addView(row);
+        }
+
         LinearLayout rights = card();
         rights.addView(text(getString(R.string.rights_title), 16, INK, true));
         boolean listens = listens();

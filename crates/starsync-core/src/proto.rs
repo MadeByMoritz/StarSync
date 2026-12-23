@@ -98,6 +98,21 @@ pub enum Message {
     FileCancel {
         id: u32,
     },
+    /// What plays on the computer right now; without a title, nothing.
+    Media {
+        #[serde(default)]
+        player: String,
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        artist: String,
+        #[serde(default)]
+        playing: bool,
+    },
+    /// The phone steers what plays: `play_pause`, `next` or `previous`.
+    MediaDo {
+        action: String,
+    },
     /// A message of a newer version; it is passed over.
     #[serde(other)]
     Unknown,

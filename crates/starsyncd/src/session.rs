@@ -231,6 +231,10 @@ fn hear(
             });
             if both {
                 link.send(&Frame::Message(Message::Sync))?;
+                let now = lock(&hub.playing).clone();
+                if !now.bus.is_empty() {
+                    link.send(&Frame::Message(now.message()))?;
+                }
             } else if let Some(n) = &hub.notes {
                 n.say(
                     &format!("{} {}", phone.name, t("möchte koppeln", "wants to pair")),
@@ -376,6 +380,7 @@ fn hear(
                 progress(hub, serial, false, id, 0, Some(false));
             }
         }
+        Message::MediaDo { action } => crate::media::act(hub, &action),
         Message::FileOk { id } => progress(hub, serial, true, id, 0, Some(true)),
         Message::FileErr { id, .. } => progress(hub, serial, true, id, 0, Some(false)),
         _ => {}
@@ -525,6 +530,10 @@ pub fn pair(hub: &Hub, serial: &str) -> bool {
     let mut sent = link.send(&Frame::Message(Message::Pair)).is_ok();
     if both {
         sent &= link.send(&Frame::Message(Message::Sync)).is_ok();
+        let now = lock(&hub.playing).clone();
+        if !now.bus.is_empty() {
+            sent &= link.send(&Frame::Message(now.message())).is_ok();
+        }
     }
     hub.changed();
     sent

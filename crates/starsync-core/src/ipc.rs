@@ -134,6 +134,8 @@ pub struct Settings {
     pub notifications: bool,
     pub clipboard: bool,
     pub files: bool,
+    /// The phone sees and steers what plays on the computer.
+    pub media: bool,
 }
 
 impl Default for Settings {
@@ -142,6 +144,7 @@ impl Default for Settings {
             notifications: true,
             clipboard: true,
             files: true,
+            media: true,
         }
     }
 }
@@ -222,6 +225,6 @@ mod tests {
         assert_eq!(back, Request::State);
         assert!(serde_json::from_str::<Request>(r#"{"cmd":"format_disk"}"#).is_err());
         let s: Settings = serde_json::from_str("{}").unwrap();
-        assert!(s.notifications && s.clipboard && s.files);
+        assert!(s.notifications && s.clipboard && s.files && s.media);
     }
 }

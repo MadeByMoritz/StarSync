@@ -218,6 +218,10 @@ final class Session implements Runnable {
                     discard(incoming.remove(m.getInt("id")));
                 }
                 break;
+            case "media":
+                service.mediaFromComputer(clip(m.optString("player"), 100), clip(m.optString("title"), 200),
+                        clip(m.optString("artist"), 200), m.optBoolean("playing"));
+                break;
             case "sync":
                 service.sendState(this);
                 break;

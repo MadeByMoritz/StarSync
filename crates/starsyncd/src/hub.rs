@@ -44,6 +44,8 @@ pub struct Hub {
     pub apk: Option<PathBuf>,
     /// Text that came from a phone last; it is not sent back.
     pub echo: Mutex<String>,
+    /// What plays on the computer, as the phones were told last.
+    pub playing: Mutex<crate::media::Now>,
 }
 
 pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -108,6 +110,7 @@ impl Hub {
             settings_file,
             apk,
             echo: Mutex::default(),
+            playing: Mutex::default(),
         }))
     }
 
@@ -172,6 +175,7 @@ impl Hub {
                 "notifications" => s.notifications = on,
                 "clipboard" => s.clipboard = on,
                 "files" => s.files = on,
+                "media" => s.media = on,
                 _ => return false,
             }
             if let Some(dir) = self.settings_file.parent() {

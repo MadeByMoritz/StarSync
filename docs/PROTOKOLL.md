@@ -43,6 +43,8 @@ Innerhalb von TLS: vier Bytes Länge (Big Endian, über Art und Inhalt), ein Byt
 | `clipboard` | beide | `text` | höchstens 512 KiB |
 | `ring` | Rechner → Telefon | `on` | |
 | `url` | beide | `url` | nur `http` und `https` |
+| `media` | Rechner → Telefon | `player`, `title`, `artist`, `playing` | was am Rechner läuft; ohne Titel: nichts |
+| `media_do` | Telefon → Rechner | `action` | `play_pause`, `next` oder `previous` |
 | `file` | beide | `id`, `name`, `size` | kündigt eine Datei an; ihre Stücke folgen als Rahmen der Art 1 |
 | `file_end` | beide | `id`, `sha256` | Ende und Prüfsumme |
 | `file_ok`, `file_err` | Antwort | `id`, `why` | angekommen oder nicht |

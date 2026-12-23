@@ -2,7 +2,7 @@
 
 StarSync verbindet ein Android-Telefon mit dem Desktop von [PinkStarOS](https://github.com/MadeByMoritz/PinkStarOS). Ohne Konto, ohne Cloud, ohne Root: Das Telefon hängt am USB-Kabel oder ist über Bluetooth gekoppelt, alles läuft zwischen den beiden Geräten.
 
-Stand: **Version 0.2.2**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
+Stand: **Version 0.3.0**. Was als geprüft gilt, lief im Android-Emulator (Android 10 bis 15); auf einem echten Telefon hat StarSync noch niemand ausprobiert. Die Verbindung über Bluetooth ist gebaut, aber noch nie über echten Funk gelaufen, siehe unten.
 
 ## Was es kann
 
@@ -12,12 +12,13 @@ Stand: **Version 0.2.2**. Was als geprüft gilt, lief im Android-Emulator (Andro
 | **Zwischenablage** | Am Rechner Kopiertes liegt auch auf dem Telefon bereit. Vom Telefon kommt Text über „Teilen › An den Rechner senden“, über den Knopf in der App oder von selbst, solange der Bildschirm übertragen wird. |
 | **Dateien und Links** | Vom Rechner aus dem Fenster oder mit `starsyncctl send`, vom Telefon über „Teilen“. Dateien landen in `Downloads/StarSync` beziehungsweise `Download/StarSync`, mit Prüfsumme, ohne je etwas zu überschreiben. |
 | **Telefon suchen** | Das Telefon klingelt in voller Lautstärke, bis jemand „Stopp“ tippt. |
+| **Mediensteuerung** | Das Telefon zeigt, was am Rechner läuft, und kann anhalten, fortsetzen und springen: als Benachrichtigung mit Knöpfen und in der App. |
 | **Akkustand** | steht im Fenster und in `starsyncctl status`. |
 | **Bildschirm zeigen** | Der Bildschirm des Telefons in einem Fenster, mit Ton. Maus, Mausrad und Tastatur bedienen das Telefon; das Display des Telefons kann dabei aus bleiben. Dafür muss auf dem Telefon nichts installiert sein. |
 
 Über **Bluetooth** geht alles außer „Bildschirm zeigen“; das braucht das Kabel. Hängt das Telefon am Kabel, wird das Kabel benutzt.
 
-Noch nicht enthalten: SMS, Anrufe, Mediensteuerung, Telefon als Touchpad. Was es nicht gibt, steht auch nicht in der Oberfläche.
+Noch nicht enthalten: SMS, Anrufe annehmen oder ablehnen, Telefon als Touchpad. Was es nicht gibt, steht auch nicht in der Oberfläche.
 
 ## Voraussetzungen
 
@@ -73,6 +74,7 @@ Android führt nur Programme für seine eigene Laufzeit aus, deshalb ist der Tei
 | USB: Kopplung, Benachrichtigungen, Zwischenablage, Dateien, Links, Klingeln, Akku | im Emulator mit Dienst und Fenster in einer Orbit-Sitzung, jeweils in beide Richtungen |
 | Bildschirm zeigen: Bild, Ton, Antippen, Wischen, Tippen, Einfügen, Drehen, Display aus | im Emulator |
 | Auf einem installierten PinkStarOS 1.0.3 (virtuelle Maschine, Telefon aus dem Emulator über `adb connect`) | Installation mit `pinkpkg install starsync`, Start des Dienstes mit der Anmeldung, Kopplung, Benachrichtigungen im Desktop, Fenster, Bildschirm zeigen |
+| Mediensteuerung | automatischer Test mit nachgestelltem Abspieler; im Emulator mit der App: Titel erscheint, Pause und Weiter kommen am Abspieler an. Mit einem echten Abspieler (VLC, Browser) **nicht geprüft** |
 | Bluetooth, Seite des Rechners | automatischer Test: ein nachgestelltes BlueZ auf einem eigenen Bus und ein nachgestelltes Telefon, vom Finden des gekoppelten Geräts über die Verbindung bis zur Kopplung |
 | Bluetooth, Seite des Telefons | im Emulator startet der Dienst und steht im Bluetooth-Stapel als „lauschend“; eine Verbindung darüber gab es nicht |
 | Bluetooth über echten Funk | **nicht geprüft**: Dazu braucht es ein echtes Telefon und einen Rechner mit Bluetooth |

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.0 · 23. Dezember 2026
+
+- **Mediensteuerung.** Das Telefon zeigt, was am Rechner läuft (Titel und Interpret aus jedem Abspieler, der sich nach MPRIS meldet), als Benachrichtigung mit Knöpfen und in der App, und kann anhalten, fortsetzen und zum nächsten oder vorigen Stück springen. Im Fenster von StarSync abschaltbar.
+
 ## 0.2.2 · 23. Dezember 2026
 
 - **Geprüft auf Android 10 bis 15.** App, Verbindung und Bildschirmübertragung liefen im Emulator auf jeder dieser Versionen; die Übertragung nimmt je nach Version andere Wege im System.

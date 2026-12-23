@@ -47,13 +47,17 @@ public final class SyncService extends Service {
     static final String ACTION_PAIR = "de.madebymoritz.starsync.PAIR";
     static final String ACTION_REJECT = "de.madebymoritz.starsync.REJECT";
     static final String ACTION_STOP_RING = "de.madebymoritz.starsync.STOP_RING";
+    /** Followed by what to do: play_pause, next or previous. */
+    static final String ACTION_MEDIA = "de.madebymoritz.starsync.MEDIA.";
     private static final String STATUS = "status";
     private static final String EVENTS = "events";
+    private static final String MEDIA = "media";
     private static final int ID_STATUS = 1;
     private static final int ID_PAIR = 2;
     private static final int ID_RING = 3;
     private static final int ID_LINK = 4;
     private static final int ID_FILE = 5;
+    private static final int ID_MEDIA = 6;
 
     private static volatile SyncService instance;
     /** Called on any thread when something the screen shows has changed. */
@@ -89,6 +93,7 @@ public final class SyncService extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(STATUS, getString(R.string.channel_status), NotificationManager.IMPORTANCE_MIN));
         nm.createNotificationChannel(new NotificationChannel(EVENTS, getString(R.string.channel_events), NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(MEDIA, getString(R.string.channel_media), NotificationManager.IMPORTANCE_LOW));
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(ID_STATUS, status(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
@@ -114,6 +119,8 @@ public final class SyncService extends Service {
             getSystemService(NotificationManager.class).cancel(ID_PAIR);
         } else if (ACTION_STOP_RING.equals(action)) {
             ring(false);
+        } else if (action != null && action.startsWith(ACTION_MEDIA)) {
+            media(action.substring(ACTION_MEDIA.length()));
         }
         return START_STICKY;
     }
@@ -285,6 +292,7 @@ public final class SyncService extends Service {
         sessions.remove(s);
         if (sessions.isEmpty()) {
             getSystemService(NotificationManager.class).cancel(ID_PAIR);
+            mediaFromComputer("", "", "", false);
         }
         changed();
     }
@@ -451,6 +459,49 @@ public final class SyncService extends Service {
                 .setAutoCancel(true)
                 .build();
         getSystemService(NotificationManager.class).notify(ID_FILE, n);
+    }
+
+    // --- what plays on the computer ---
+
+    volatile String mediaTitle = "";
+    volatile String mediaArtist = "";
+    volatile String mediaPlayer = "";
+    volatile boolean mediaPlaying;
+
+    /** Shows what plays on the computer, with buttons to steer it. */
+    void mediaFromComputer(String player, String title, String artist, boolean playing) {
+        mediaPlayer = player;
+        mediaTitle = title;
+        mediaArtist = artist;
+        mediaPlaying = playing;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (title.isEmpty()) {
+            nm.cancel(ID_MEDIA);
+        } else {
+            Notification n = builder(MEDIA)
+                    .setContentTitle(title)
+                    .setContentText(artist.isEmpty() ? getString(R.string.media_on_computer) : artist)
+                    .setSubText(getString(R.string.media_on_computer))
+                    .addAction(new Notification.Action.Builder(null, getString(R.string.media_previous), action(ACTION_MEDIA + "previous")).build())
+                    .addAction(new Notification.Action.Builder(null, getString(playing ? R.string.media_pause : R.string.media_play), action(ACTION_MEDIA + "play_pause")).build())
+                    .addAction(new Notification.Action.Builder(null, getString(R.string.media_next), action(ACTION_MEDIA + "next")).build())
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(playing)
+                    .build();
+            nm.notify(ID_MEDIA, n);
+        }
+        Runnable l = listener;
+        if (l != null) {
+            l.run();
+        }
+    }
+
+    /** Asks the computer to pause, resume or skip. */
+    void media(String what) {
+        try {
+            broadcast(Session.message("media_do").put("action", what));
+        } catch (JSONException ignored) {
+        }
     }
 
     /** Makes the phone heard so it can be found, until someone stops it. */

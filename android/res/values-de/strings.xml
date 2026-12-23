@@ -28,6 +28,12 @@
     <string name="rights_bluetooth_off">Bluetooth: nicht erlaubt. Android fragt nach der Berechtigung, sich mit gekoppelten Geräten zu verbinden.</string>
     <string name="rights_bluetooth_radio">Bluetooth ist ausgeschaltet; mit Kabel geht alles genauso.</string>
     <string name="rights_bluetooth_grant">Bluetooth erlauben</string>
+    <string name="channel_media">Wiedergabe am Rechner</string>
+    <string name="media_on_computer">Am Rechner</string>
+    <string name="media_previous">Zurück</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_play">Wiedergabe</string>
+    <string name="media_next">Weiter</string>
     <string name="known_title">Gekoppelte Rechner</string>
     <string name="known_forget">Entkoppeln</string>
     <string name="link_title">Link vom Rechner</string>

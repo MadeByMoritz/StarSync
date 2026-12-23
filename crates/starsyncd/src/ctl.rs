@@ -23,7 +23,7 @@ fn usage() -> &'static str {
          \x20 url TELEFON ADRESSE       einen Link an das Telefon senden\n\
          \x20 clip TELEFON TEXT         Text in die Zwischenablage des Telefons\n\
          \x20 install TELEFON           die App auf das Telefon bringen\n\
-         \x20 set NAME on|off           notifications, clipboard oder files\n\n\
+         \x20 set NAME on|off           notifications, clipboard, files, media\n\n\
          TELEFON ist die Seriennummer aus status; mit nur einem Telefon genügt „-“.",
         "Usage: starsyncctl COMMAND [PHONE] [...]\n\n\
          \x20 status                    phones and their state\n\
@@ -37,7 +37,7 @@ fn usage() -> &'static str {
          \x20 url PHONE ADDRESS         send a link to the phone\n\
          \x20 clip PHONE TEXT           text for the clipboard of the phone\n\
          \x20 install PHONE             put the app on the phone\n\
-         \x20 set NAME on|off           notifications, clipboard or files\n\n\
+         \x20 set NAME on|off           notifications, clipboard, files, media\n\n\
          PHONE is the serial number from status; with one phone only, \"-\" will do.",
     )
 }

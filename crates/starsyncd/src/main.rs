@@ -5,6 +5,7 @@
 mod bluetooth;
 mod clipboard;
 mod hub;
+mod media;
 mod notes;
 mod server;
 mod session;
@@ -85,6 +86,10 @@ fn main() {
     {
         let hub = hub.clone();
         thread::spawn(move || bluetooth::run(&hub));
+    }
+    {
+        let hub = hub.clone();
+        thread::spawn(move || media::run(&hub));
     }
     let mut pass = 0u32;
     loop {

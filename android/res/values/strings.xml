@@ -28,6 +28,12 @@
     <string name="rights_bluetooth_off">Bluetooth: not allowed. Android asks for the permission to connect to paired devices.</string>
     <string name="rights_bluetooth_radio">Bluetooth is switched off; with a cable everything works as well.</string>
     <string name="rights_bluetooth_grant">Allow Bluetooth</string>
+    <string name="channel_media">Playing on the computer</string>
+    <string name="media_on_computer">On the computer</string>
+    <string name="media_previous">Back</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_play">Play</string>
+    <string name="media_next">Next</string>
     <string name="known_title">Paired computers</string>
     <string name="known_forget">Unpair</string>
     <string name="link_title">Link from the computer</string>

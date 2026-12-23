@@ -321,6 +321,11 @@ fn build(
                     tr("Dateien vom &Telefon annehmen"),
                     state.settings.files,
                 ),
+                (
+                    "media",
+                    tr("&Wiedergabe am Rechner vom Telefon steuern"),
+                    state.settings.media,
+                ),
             ] {
                 checks.push((app.add_child(foot, CheckBox::new(label).checked(on)), name));
             }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-MOL-1.0
 //! The service against a stand-in for BlueZ on a bus of its own and a
 //! stand-in for the phone: from the paired device with the service of
-//! StarSync to a paired phone, its battery level and files in both
-//! directions, without any radio.
+//! StarSync to a paired phone, its battery level, what plays on the
+//! computer and files in both directions, without any radio.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -133,6 +133,50 @@ impl Phone {
     }
 }
 
+/// A media player on the same bus, which also stands in for the session.
+struct Player {
+    playing: Arc<Mutex<bool>>,
+    asked: Arc<Mutex<Vec<&'static str>>>,
+}
+
+#[interface(name = "org.mpris.MediaPlayer2.Player")]
+impl Player {
+    #[zbus(property)]
+    fn playback_status(&self) -> String {
+        if *self.playing.lock().unwrap() {
+            "Playing"
+        } else {
+            "Paused"
+        }
+        .to_owned()
+    }
+
+    #[zbus(property)]
+    fn metadata(&self) -> HashMap<String, OwnedVariant> {
+        let v = |v: Variant<'static>| OwnedVariant::try_from(v).unwrap();
+        HashMap::from([
+            (
+                "xesam:title".to_owned(),
+                v(Variant::from("Sternenstaub".to_owned())),
+            ),
+            (
+                "xesam:artist".to_owned(),
+                v(Variant::from(vec!["Die Probe".to_owned()])),
+            ),
+        ])
+    }
+
+    fn play_pause(&self) {
+        let mut p = self.playing.lock().unwrap();
+        *p = !*p;
+        self.asked.lock().unwrap().push("PlayPause");
+    }
+
+    fn next(&self) {
+        self.asked.lock().unwrap().push("Next");
+    }
+}
+
 struct Ended(Child);
 
 impl Drop for Ended {
@@ -197,6 +241,7 @@ fn a_phone_on_bluetooth_is_found_connected_and_paired() {
 
     let registered: Registered = Arc::default();
     let (other_end, sockets) = mpsc::channel();
+    let asked: Arc<Mutex<Vec<&'static str>>> = Arc::default();
     let bluez = zbus::block_on(async {
         let conn = zbus::connection::Builder::address(address.as_str())
             .build()
@@ -216,7 +261,19 @@ fn a_phone_on_bluetooth_is_found_connected_and_paired() {
         )
         .await
         .unwrap();
+        s.at(
+            "/org/mpris/MediaPlayer2",
+            Player {
+                playing: Arc::new(Mutex::new(true)),
+                asked: asked.clone(),
+            },
+        )
+        .await
+        .unwrap();
         conn.request_name("org.bluez").await.unwrap();
+        conn.request_name("org.mpris.MediaPlayer2.test")
+            .await
+            .unwrap();
         conn
     });
 
@@ -232,6 +289,8 @@ fn a_phone_on_bluetooth_is_found_connected_and_paired() {
         .env("STARSYNC_SOCKET", &socket)
         .env("STARSYNC_ADB", "/nonexistent/adb")
         .env("STARSYNC_BLUEZ_BUS", &address)
+        // The same bus stands in for the one of the session.
+        .env("DBUS_SESSION_BUS_ADDRESS", &address)
         .spawn()
         .unwrap();
     let _service = Ended(service);
@@ -298,6 +357,29 @@ fn a_phone_on_bluetooth_is_found_connected_and_paired() {
     );
     link.send(&Frame::Message(Message::Pair)).unwrap();
     assert_eq!(incoming.frame().unwrap(), Frame::Message(Message::Sync));
+    // Once both trust each other the phone learns what plays on the
+    // computer, may pause it, and hears that it is paused.
+    let media = |playing| {
+        Frame::Message(Message::Media {
+            player: "test".into(),
+            title: "Sternenstaub".into(),
+            artist: "Die Probe".into(),
+            playing,
+        })
+    };
+    assert_eq!(incoming.frame().unwrap(), media(true));
+    for action in ["format_disk", "play_pause"] {
+        link.send(&Frame::Message(Message::MediaDo {
+            action: action.into(),
+        }))
+        .unwrap();
+    }
+    assert_eq!(incoming.frame().unwrap(), media(false));
+    assert_eq!(
+        *asked.lock().unwrap(),
+        ["PlayPause"],
+        "only what is known is passed on"
+    );
     link.send(&Frame::Message(Message::Battery {
         level: 77,
         charging: true,
